@@ -508,7 +508,7 @@ def principal():
             serie = fusion_horaire(x, pt[c], prev[pt[c]["id"]], mesures[c], maintenant)
             d = dangers.get(c)
             st["secteurs"].append(dict(
-                nom=x["nom"], alt=x["alt"], bas=x["bas"], e=x["e"], n=x["n"], orient=x["orient"], danger=d,
+                nom=x["nom"], alt=x["alt"], bas=x["bas"], lat=x["lat"], lon=x["lon"], e=x["e"], n=x["n"], orient=x["orient"], danger=d,
                 point=f'{pt[c]["nom"]} ({pt[c]["alt"]:.0f} m)', mesures=mesures[c]["stations"],
                 distance=mesures[c]["distance"], hauteur=mesures[c]["hauteur"],
                 jours=[dict(evaluer(x, serie, mesures[c], j, maintenant), danger_valable=danger_du_jour(d, j),

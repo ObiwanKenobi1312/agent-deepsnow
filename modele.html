@@ -59,7 +59,7 @@ summary:hover{background:var(--f)}
 .bars{display:grid;grid-template-columns:auto 1fr auto;gap:7px 12px;align-items:center;font-size:15px;margin:0 0 14px}
 .bars i{height:12px;background:var(--l);display:block}.bars i u{display:block;height:100%;background:var(--n)}
 .bars span:nth-child(3n){font-variant-numeric:tabular-nums;text-align:right}
-.figs{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:26px 44px}
+.figs{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:26px 44px}
 figure{margin:0}figure svg{display:block;width:100%;height:auto;overflow:visible}figcaption{font-size:14px;color:var(--g);margin-top:8px}
 svg text{font:14px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;fill:var(--g)}svg .f{fill:var(--n);font-weight:600}
 .liens{display:flex;flex-wrap:wrap;gap:6px 20px}
@@ -87,7 +87,7 @@ footer h2{font:italic 800 40px/1 var(--t);text-transform:uppercase;margin:0 0 14
 <ol id="liste"></ol></main>
 <footer><div class="w"><h2>Avant de sortir des pistes</h2>
 <p>Un score élevé ne dit rien de la stabilité. Les jours de forte neige sont souvent les plus dangereux. Lis le <a href="https://www.slf.ch/fr/bulletin-davalanches-et-situation-nivologique/">bulletin du SLF</a>, prépare avec la méthode 3x3 sur <a href="https://whiterisk.ch/fr">White Risk</a>, pars avec DVA, pelle, sonde et airbag, et décide sur place. Un cours du CAS ou une journée avec un guide complète bien l'entraînement.</p>
-<p>Données : MétéoSuisse ; <a href="https://www.slf.ch">WSL Institut pour l'étude de la neige et des avalanches SLF</a> (CC BY 4.0) ; swisstopo ; ouverture selon <a href="https://www.magicpass.ch/fr/stations/opening">magicpass.ch</a>. Trajets : OSRM et OpenStreetMap (sans trafic ni route enneigée), transport.opendata.ch. Neige fraîche calculée, pas mesurée sur place. Projet personnel, sans lien avec ces organismes.</p></div></footer>
+<p>Données : MétéoSuisse ; ECMWF, Météo-France et DWD par <a href="https://open-meteo.com/">Open-Meteo.com</a> (CC BY 4.0), que ton navigateur contacte directement ; <a href="https://www.slf.ch">WSL Institut pour l'étude de la neige et des avalanches SLF</a> (CC BY 4.0) ; swisstopo ; ouverture selon <a href="https://www.magicpass.ch/fr/stations/opening">magicpass.ch</a>. Trajets : OSRM et OpenStreetMap (sans trafic ni route enneigée), transport.opendata.ch. Neige fraîche calculée, pas mesurée sur place. Projet personnel, sans lien avec ces organismes.</p></div></footer>
 <script>
 var D=/*DONNEES*/null;
 (function(){
@@ -125,19 +125,57 @@ function detail(s,i){var x=s.secteurs[i],j=x.jours[E.j],d=x.danger,
  carte="https://map.geo.admin.ch/#/map?lang=fr&center="+x.e+","+x.n+"&z=8&topic=ech&layers=ch.swisstopo.hangneigung-ueber_30,,0.5;ch.bafu.wrz-wildruhezonen_portal&bgLayer=ch.swisstopo.pixelkarte-farbe";
  return '<div class="sct">'+s.secteurs.map(function(y,k){return'<button type="button" data-s="'+s.id+'" data-k="'+k+'" aria-pressed="'+(k==i)+'">'+esc(y.nom)+" "+y.alt+" m : "+y.jours[E.j].score+"</button>"}).join("")+"</div>"+figures(s,i)+
  "<div><h3>"+esc(x.nom)+"</h3><p>Meilleur créneau : <b>"+esc(j.creneau)+"</b>. Neige la mieux conservée : <b>"+j.orient.map(function(a){return OR[a]}).join(", ")+"</b>.</p>"+
- '<div class="bars">'+bars+"</div><p>Sur les 72 h avant 9 h : "+cm(j.fraiche72)+" cm (fourchette "+j.basse+" à "+Math.max(j.haute,Math.round(j.fraiche72))+" cm). Température "+j.temp+" °C, rafales "+j.rafale+" km/h, soleil "+j.soleil+" % du temps"+(j.neige_journee>=1?", "+cm(j.neige_journee)+" cm attendus en journée":"")+". Confiance "+j.confiance+".</p>"+
+ '<div class="bars">'+bars+"</div><p>Sur les 72 h avant 9 h : "+cm(j.fraiche72)+" cm (fourchette "+j.basse+" à "+Math.max(j.haute,Math.round(j.fraiche72))+" cm). Température "+j.temp+" °C, rafales "+j.rafale+" km/h, soleil "+j.soleil+" % du temps"+(j.neige_journee>=1?", "+cm(j.neige_journee)+" cm attendus en journée":"")+". Confiance "+confiance(s,i)+".</p>"+
  '<p class="sous">Prévision : '+esc(x.point)+". Mesures : "+x.mesures.map(esc).join(", ")+(x.distance>25?" (la plus proche à "+x.distance+" km, peu représentative)":"")+(x.hauteur!=null?". Hauteur de neige mesurée : "+Math.round(x.hauteur)+" cm":"")+".</p></div>"+
  "<div><h3>Avalanche</h3>"+(d&&d.degre?"<p>"+pastille(d)+" <b>Degré "+d.degre+esc(d.nuance)+", "+DEG[d.degre]+"</b>, région "+esc(d.region)+"</p><ul>"+pb+"</ul><p class=sous>Bulletin du "+date(d.publie,{weekday:"long",hour:"2-digit",minute:"2-digit"})+", valable jusqu'à "+date(d.fin,{weekday:"long",hour:"2-digit",minute:"2-digit"})+"."+(j.danger_valable?"":" Il ne couvre pas ce jour : à revérifier la veille après 17 h.")+"</p>":"<p>Aucun bulletin disponible. Consulte slf.ch.</p>")+
  "<h3>Accès</h3><p>"+esc(s.village)+". Voiture : "+duree(s.voiture[E.dep])+". Train et bus : "+duree(s.train[E.dep])+" (arrêt "+esc(s.arret)+").<br>"+etat(s)+(s.ouverture&&s.ouverture.pistes?", "+s.ouverture.pistes[0]+"/"+s.ouverture.pistes[1]+" km de pistes au dernier relevé":"")+'.</p><p class="liens"><a target="_blank" rel="noopener" href="'+esc(carte)+'">Pentes de plus de 30° et zones de tranquillité</a><a target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination='+s.lat+","+s.lon+'">Itinéraire</a></p></div>'}
-function graphProba(x){var W=520,g=88,cw=(W-g)/6,rh=54,H=26+4*rh,o="";
- if(!x.jours.some(function(j){return j.proba}))return"<p>Probabilités indisponibles.</p>";
+function grille(lignes,max,aria,dessus){var W=520,g=dessus?0:88,n=D.jours.length,cw=(W-g)/n,rh=dessus?74:54,H=26+lignes.length*rh,o="";
  D.jours.forEach(function(d,k){o+='<text class="'+(k==E.j?"f":"")+'" x="'+(g+cw*(k+.5))+'" y="14" text-anchor="middle">'+date(d,{weekday:"short",day:"numeric"})+"</text>"});
- D.seuils.forEach(function(s,r){var b=26+(r+1)*rh-6;o+='<text x="0" y="'+(b-10)+'" class="f">≥ '+s+' cm</text><line x1="'+g+'" x2="'+W+'" y1="'+b+'" y2="'+b+'" stroke="#dcdee1"/>';
-  D.jours.forEach(function(d,k){var p=x.jours[k].proba,cx=g+cw*(k+.5),w=Math.min(24,cw-8);if(!p){o+='<text x="'+cx+'" y="'+(b-5)+'" text-anchor="middle">?</text>';return}
-   var v=p.p[r],h=v*28/100,rr=Math.min(4,h);
-   if(v)o+='<path fill="'+(k==E.j?"#0b0b0c":"#8b9299")+'" d="M'+(cx-w/2)+" "+b+"v"+-(h-rr)+"q0 "+-rr+" "+rr+" "+-rr+"h"+(w-2*rr)+"q"+rr+" 0 "+rr+" "+rr+"v"+(h-rr)+'z"/>';
-   o+='<text x="'+cx+'" y="'+(b-h-5)+'" text-anchor="middle" class="'+(k==E.j?"f":"")+'">'+(v>=98?"&gt;95":v>0&&v<3?"&lt;5":Math.round(v/5)*5)+" %</text>"})});
- return'<svg class="gp" viewBox="0 0 '+W+" "+H+'" role="img" aria-label="'+esc(D.jours.map(function(d,k){var p=x.jours[k].proba;return date(d,{weekday:"long",day:"numeric"})+" : "+(p?D.seuils.map(function(s,r){return p.p[r]+" % pour "+s+" cm"}).join(", "):"inconnu")}).join(" ; "))+'">'+o+"</svg>"}
+ lignes.forEach(function(l,r){var b=26+(r+1)*rh-6;o+='<text x="0" y="'+(dessus?b-48:b-10)+'" class="f">'+esc(l.nom)+'</text><line x1="'+g+'" x2="'+W+'" y1="'+b+'" y2="'+b+'" stroke="#dcdee1"/>';
+  D.jours.forEach(function(d,k){var v=l.v[k],cx=g+cw*(k+.5),w=Math.min(24,cw-8);if(v==null){o+='<text x="'+cx+'" y="'+(b-5)+'" text-anchor="middle">?</text>';return}
+   var h=Math.min(v,max)*28/max,rr=Math.min(4,h);
+   if(h>0)o+='<path fill="'+(k==E.j?"#0b0b0c":"#8b9299")+'" d="M'+(cx-w/2)+" "+b+"v"+-(h-rr)+"q0 "+-rr+" "+rr+" "+-rr+"h"+(w-2*rr)+"q"+rr+" 0 "+rr+" "+rr+"v"+(h-rr)+'z"/>';
+   o+='<text x="'+cx+'" y="'+(b-h-5)+'" text-anchor="middle" class="'+(k==E.j?"f":"")+'">'+l.txt(v)+"</text>"})});
+ return'<svg class="gp" viewBox="0 0 '+W+" "+H+'" role="img" aria-label="'+esc(aria)+'">'+o+"</svg>"}
+function pct(v){return(v>=98?"&gt;95":v>0&&v<3?"&lt;5":Math.round(v/5)*5)+" %"}
+function graphProba(x){if(!x.jours.some(function(j){return j.proba}))return"<p>Probabilités indisponibles.</p>";
+ return grille(D.seuils.map(function(s,r){return{nom:"≥ "+s+" cm",txt:pct,v:x.jours.map(function(j){return j.proba?j.proba.p[r]:null})}}),100,
+  D.jours.map(function(d,k){var p=x.jours[k].proba;return date(d,{weekday:"long",day:"numeric"})+" : "+(p?D.seuils.map(function(s,r){return p.p[r]+" % pour "+s+" cm"}).join(", "):"inconnu")}).join(" ; "))}
+/* ---- Prévisions croisées : chargées par le navigateur depuis Open-Meteo, gardées 3 h ---- */
+var MOD=[["ecmwf_ifs","ECMWF (Europe)"],["meteofrance_seamless","Météo-France"],["icon_seamless","DWD (Allemagne)"]],CROISE={etat:"attente",d:{}};
+function cmParMm(t){return t>=1.5?0:t>=0?.7*(1.5-t)/1.5:Math.min(1.5,.7-.07*t)}
+/* Neige par jour local ; l'heure H contient les précipitations de H-1 à H. Un jour incomplet reste inconnu. */
+function parJour(h){return D.jours.map(function(j){var n=0,s=0;for(var i=1;i<h.time.length;i++){if(h.time[i-1].slice(0,10)!=j)continue;
+  var p=h.precipitation[i],a=h.temperature_2m[i-1],b=h.temperature_2m[i];if(p==null||(a==null&&b==null))continue;n++;s+=p*cmParMm(a==null?b:b==null?a:(a+b)/2)}
+ return n>=23?Math.round(s*10)/10:null})}
+function valeurs(id,i,k){var x=D.stations.find(function(s){return s.id==id}).secteurs[i].jours[k],l=[];if(x.proba)l.push({nom:"MétéoSuisse",v:x.proba.q[1]});
+ MOD.forEach(function(m){var d=CROISE.d[m[0]],v=d&&d[id+"/"+i]&&d[id+"/"+i][k];if(v!=null)l.push({nom:m[1],v:v})});return l}
+function phraseAccord(l){var n=l.length;if(n<2)return"";
+ for(var r=D.seuils.length-1;r>=0;r--){var c=l.filter(function(m){return Math.round(m.v)>=D.seuils[r]}).length;if(c*2>n)return(c==n?"Les "+n+" prévisions annoncent":c+" prévisions sur "+n+" annoncent")+" au moins "+D.seuils[r]+" cm"}
+ var q=l.filter(function(m){return Math.round(m.v)>=D.seuils[0]}).length;
+ return q?"Seulement "+q+" prévision"+(q>1?"s":"")+" sur "+n+" annonce"+(q>1?"nt":"")+" "+D.seuils[0]+" cm ou plus":"Les "+n+" prévisions annoncent moins de "+D.seuils[0]+" cm"}
+/* Écart entre modèles sur la neige qui compte pour le jour choisi : ce jour et les deux précédents. */
+function accord(s,i){var tot={},nb={},n=0;for(var k=Math.max(0,E.j-2);k<=E.j;k++){n++;valeurs(s.id,i,k).forEach(function(m){tot[m.nom]=(tot[m.nom]||0)+m.v;nb[m.nom]=(nb[m.nom]||0)+1})}
+ var v=Object.keys(tot).filter(function(m){return nb[m]==n}).map(function(m){return tot[m]}).sort(function(a,b){return a-b});if(v.length<3)return null;
+ var e=v[v.length-1]-v[0],c=(v[Math.floor((v.length-1)/2)]+v[Math.ceil((v.length-1)/2)])/2;return e<=Math.max(5,c*.5)?"bon":e<=Math.max(10,c)?"moyen":"faible"}
+function confiance(s,i){var j=s.secteurs[i].jours[E.j],R=["faible","moyenne","bonne"],a=accord(s,i),b=R.indexOf(j.confiance);return a?R[Math.min(b,{faible:0,moyen:1,bon:2}[a])]:j.confiance}
+function graphCroise(s,i){var x=s.secteurs[i];
+ if(CROISE.etat=="attente")return"<p>Chargement des autres prévisions...</p>";
+ var L=[{nom:"MétéoSuisse",v:x.jours.map(function(j){return j.proba?j.proba.q[1]:null})}].concat(MOD.filter(function(m){return CROISE.d[m[0]]}).map(function(m){return{nom:m[1],v:CROISE.d[m[0]][s.id+"/"+i]||D.jours.map(function(){return null})}}));
+ if(L.length<2)return"<p>Les autres prévisions ne répondent pas pour l'instant. La page utilise MétéoSuisse seule. Recharge-la plus tard.</p>";
+ var mx=20;L.forEach(function(l){l.txt=function(v){return cm(v)+" cm"};l.v.forEach(function(v){if(v>mx)mx=v})});
+ var a=accord(s,i),ph=phraseAccord(valeurs(s.id,i,E.j));
+ return(ph?"<p><b>"+ph+"</b> "+date(D.jours[E.j],{weekday:"long"})+"."+(a?" Accord "+a+" entre les modèles.":"")+"</p>":"")+grille(L,mx,L.map(function(l){return l.nom+" : "+l.v.map(function(v,k){return date(D.jours[k],{weekday:"long"})+" "+(v==null?"inconnu":cm(v)+" cm")}).join(", ")}).join(" ; "),true)}
+function chargerCroise(){var S=[],cle="croise-"+D.jours[0],vieux=null;D.stations.forEach(function(s){s.secteurs.forEach(function(x,i){S.push({c:s.id+"/"+i,x:x})})});
+ try{vieux=JSON.parse(lire(cle,"null"))}catch(e){}
+ if(vieux&&Date.now()-vieux.t<108e5&&vieux.n==S.length){CROISE={etat:"ok",d:vieux.d,t:vieux.t};return Promise.resolve()}
+ var fin=new Date(new Date(D.jours[D.jours.length-1]+"T12:00:00Z").getTime()+864e5).toISOString().slice(0,10),
+ u="https://api.open-meteo.com/v1/forecast?latitude="+S.map(function(s){return s.x.lat}).join(",")+"&longitude="+S.map(function(s){return s.x.lon}).join(",")+"&elevation="+S.map(function(s){return s.x.alt}).join(",")+"&hourly=precipitation,temperature_2m&timezone=Europe%2FZurich&start_date="+D.jours[0]+"&end_date="+fin+"&models=";
+ return Promise.all(MOD.map(function(m){var c=window.AbortController?new AbortController():null,h=setTimeout(function(){if(c)c.abort()},25000);
+  return fetch(u+m[0],c?{signal:c.signal}:{}).then(function(r){if(!r.ok)throw new Error(r.status);return r.json()}).then(function(l){clearTimeout(h);if(!Array.isArray(l)||l.length!=S.length)throw new Error("format");
+   var d={},ok=false;l.forEach(function(q,k){d[S[k].c]=parJour(q.hourly);if(d[S[k].c].some(function(v){return v!=null}))ok=true});if(!ok)throw new Error("vide");CROISE.d[m[0]]=d})
+  .catch(function(e){clearTimeout(h);console.warn("Open-Meteo",m[0],e.message)})}))
+ .then(function(){CROISE.etat="ok";CROISE.t=Date.now();if(Object.keys(CROISE.d).length==MOD.length)garder(cle,JSON.stringify({t:CROISE.t,n:S.length,d:CROISE.d}))})}
 function graphHisto(s,i){var h=((D.historique.secteurs[s.id+"/"+i]||{})[D.jours[E.j]]||[]).map(function(p){return{t:+new Date(D.historique.runs[p[0]]),a:p[1],m:p[2],z:p[3]}});
  if(h.length<2)return'<p>Le suivi vient de commencer pour ce jour. La courbe apparaîtra dès la prochaine mise à jour.</p>'+(h.length?"<p>Pour l'instant : <b>"+cm(h[0].m)+" cm</b>, entre "+cm(h[0].a)+" et "+cm(h[0].z)+" cm.</p>":"");
  var W=420,H=242,L=34,R=58,T=12,B=30,t0=h[0].t,t1=h[h.length-1].t,mx=Math.max.apply(null,h.map(function(p){return p.z}).concat(8)),pas=mx>60?20:mx>25?10:mx>12?5:2,top=Math.ceil(mx/pas)*pas,
@@ -151,14 +189,14 @@ function graphHisto(s,i){var h=((D.historique.secteurs[s.id+"/"+i]||{})[D.jours[
  var et=function(t){return date(new Date(t).toISOString(),t1-t0<864e5?{hour:"2-digit",minute:"2-digit"}:{weekday:"short",day:"numeric"})};
  o+='<text x="'+L+'" y="'+(H-8)+'">'+et(t0)+'</text><text x="'+(W-R)+'" y="'+(H-8)+'" text-anchor="end">'+et(t1)+"</text>";
  return'<svg viewBox="0 0 '+W+" "+H+'" role="img" aria-label="Évolution de la prévision : de '+cm(h[0].m)+" cm à "+cm(f.m)+' cm">'+o+'</svg><figcaption>Neige prévue en cm. Ligne : valeur centrale. Zone grise : 8 chances sur 10.</figcaption>'}
-function figures(s,i){var x=s.secteurs[i];return'<div class="figs"><figure><h3>Chances de neige par jour</h3>'+graphProba(x)+'<figcaption>Neige tombée entre 0 h et 24 h à '+x.alt+" m. « ≥ 10 cm » veut dire au moins 10 cm. Estimation tirée de la fourchette de MétéoSuisse.</figcaption></figure><figure><h3>Comment la prévision évolue pour "+date(D.jours[E.j],{weekday:"long",day:"numeric"})+"</h3>"+graphHisto(s,i)+"</figure></div>"}
+function figures(s,i){var x=s.secteurs[i];return'<div class="figs"><figure><h3>Chances de neige par jour</h3>'+graphProba(x)+'<figcaption>Neige tombée entre 0 h et 24 h à '+x.alt+" m. « ≥ 10 cm » veut dire au moins 10 cm. Estimation tirée de la fourchette de MétéoSuisse.</figcaption></figure><figure><h3>Ce que disent les modèles</h3>"+graphCroise(s,i)+"<figcaption>Neige prévue entre 0 h et 24 h. MétéoSuisse utilise déjà en partie ECMWF, donc un accord rassure sans rien garantir. « ? » : au-delà de la portée du modèle.</figcaption></figure><figure><h3>Comment la prévision évolue pour "+date(D.jours[E.j],{weekday:"long",day:"numeric"})+"</h3>"+graphHisto(s,i)+"</figure></div>"}
 function rendre(){
  $("jours").innerHTML=D.jours.map(function(d,j){var t=tri(j),m=t.length&&!ferme(t[0])?t[0].secteurs[meilleur(t[0],j)].jours[j].score:0;
   return'<button type="button" data-j="'+j+'" aria-pressed="'+(j==E.j)+'">'+date(d,{weekday:"short",day:"numeric",month:"short"})+"<b>"+m+"</b><small>"+(j>3?"tendance":"meilleur choix")+"</small></button>"}).join("");
  var L=tri(E.j),o=L.filter(function(s){return!ferme(s)})[0],quand=date(D.jours[E.j],{weekday:"long",day:"numeric",month:"long"});
  $("hk").textContent=quand+", au départ de "+D.departs[E.dep];
  if(o){var i=meilleur(o,E.j),x=o.secteurs[i],j=x.jours[E.j];$("h1").textContent=j.score<35?"Pas de grosse neige":o.nom;
-  $("hs").textContent=(j.score<35?"Le moins mauvais choix : "+o.nom+", ":verdict(j.score)+" : ")+x.nom+", "+x.alt+" m. "+cm(j.fraiche72)+" cm de neige fraîche sur 72 h, "+duree(trajet(o))+" de trajet, "+(x.danger&&x.danger.degre?"danger d'avalanche "+x.danger.degre+(j.danger_valable?"":" au dernier bulletin"):"danger d'avalanche inconnu")+"."+(E.j>3?" À plus de 4 jours, ce n'est qu'une tendance.":"");
+  $("hs").textContent=(j.score<35?"Le moins mauvais choix : "+o.nom+", ":verdict(j.score)+" : ")+x.nom+", "+x.alt+" m. "+cm(j.fraiche72)+" cm de neige fraîche sur 72 h, "+duree(trajet(o))+" de trajet, "+(x.danger&&x.danger.degre?"danger d'avalanche "+x.danger.degre+(j.danger_valable?"":" au dernier bulletin"):"danger d'avalanche inconnu")+"."+(phraseAccord(valeurs(o.id,i,E.j))&&CROISE.etat=="ok"?" "+phraseAccord(valeurs(o.id,i,E.j))+" ce jour-là.":"")+(E.j>3?" À plus de 4 jours, ce n'est qu'une tendance.":"");
   $("hn").innerHTML=j.score+"<small>sur 100</small>"}
  else{$("h1").textContent="Aucune station";$("hs").textContent="Aucune station ouverte ne correspond à tes filtres.";$("hn").innerHTML=""}
  $("liste").innerHTML=L.map(function(s,n){var b=meilleur(s,E.j),i=choix[s.id]!=null?choix[s.id]:b,x=s.secteurs[b],j=x.jours[E.j];
@@ -175,5 +213,5 @@ $("reg").onchange=function(){E.reg=this.value;rendre()};$("max").onchange=functi
 $("jours").onclick=function(e){var b=e.target.closest("button");if(b){E.j=+b.dataset.j;choix={};rendre();$("jours").children[E.j].focus()}};
 $("liste").addEventListener("toggle",function(e){if(e.target.dataset.id)ouverts[e.target.dataset.id]=e.target.open},true);
 $("liste").addEventListener("click",function(e){var b=e.target.closest("button[data-s]");if(!b)return;var s=D.stations.find(function(x){return x.id==b.dataset.s});choix[s.id]=+b.dataset.k;var d=b.closest(".det");d.innerHTML=detail(s,choix[s.id]);d.querySelectorAll("button[data-s]")[choix[s.id]].focus()});
-rendre()})();
+rendre();chargerCroise().then(rendre)})();
 </script></body></html>
