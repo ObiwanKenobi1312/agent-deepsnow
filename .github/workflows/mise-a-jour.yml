@@ -1,0 +1,28 @@
+name: Mise à jour de la page
+on:
+  schedule:
+    - cron: "15 7,9,12,17 * * *"
+  workflow_dispatch:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+jobs:
+  page:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: github-pages
+      url: ${{ steps.publier.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+      - run: python3 agent.py
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: site
+      - id: publier
+        uses: actions/deploy-pages@v5
