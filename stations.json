@@ -1,0 +1,1798 @@
+{
+ "departs": {
+  "la-sarraz": "La Sarraz",
+  "anzere": "Anzère",
+  "chermignon": "Chermignon"
+ },
+ "stations": [
+  {
+   "id": "anzere",
+   "nom": "Anzère",
+   "region": "Valais",
+   "favori": true,
+   "magic": "Anzère",
+   "village": "Anzère VS",
+   "arret": "Anzère, télécabine",
+   "arret_id": "8575519",
+   "lat": 46.294647,
+   "lon": 7.394662,
+   "secteurs": [
+    {
+     "nom": "Pas de Maimbré",
+     "alt": 2361,
+     "bas": 1548,
+     "lat": 46.3122,
+     "lon": 7.38581,
+     "e": 2595931,
+     "n": 1128979,
+     "orient": {
+      "N": 0,
+      "NE": 0,
+      "E": 2,
+      "SE": 53,
+      "S": 13,
+      "SW": 24,
+      "W": 8,
+      "NW": 0
+     }
+    },
+    {
+     "nom": "Le Bâté",
+     "alt": 2413,
+     "bas": 1773,
+     "lat": 46.3265,
+     "lon": 7.40192,
+     "e": 2597172,
+     "n": 1130568,
+     "orient": {
+      "N": 7,
+      "NE": 20,
+      "E": 10,
+      "SE": 45,
+      "S": 18,
+      "SW": 0,
+      "W": 0,
+      "NW": 0
+     }
+    }
+   ],
+   "voiture": {
+    "la-sarraz": 101,
+    "anzere": 0,
+    "chermignon": 19
+   },
+   "train": {
+    "la-sarraz": 151,
+    "anzere": 0,
+    "chermignon": 71
+   }
+  },
+  {
+   "id": "grimentz",
+   "nom": "Grimentz",
+   "region": "Valais",
+   "favori": true,
+   "magic": "Grimentz-Zinal",
+   "village": "Grimentz VS",
+   "arret": "Grimentz, télécabine",
+   "arret_id": "8570949",
+   "lat": 46.175115,
+   "lon": 7.573795,
+   "secteurs": [
+    {
+     "nom": "Bendolla / Tsarva",
+     "alt": 2720,
+     "bas": 2361,
+     "lat": 46.18194,
+     "lon": 7.52546,
+     "e": 2606704,
+     "n": 1114501,
+     "orient": {
+      "N": 10,
+      "NE": 16,
+      "E": 34,
+      "SE": 37,
+      "S": 1,
+      "SW": 0,
+      "W": 0,
+      "NW": 2
+     }
+    },
+    {
+     "nom": "Grand Plan",
+     "alt": 2435,
+     "bas": 2108,
+     "lat": 46.18943,
+     "lon": 7.55217,
+     "e": 2608765,
+     "n": 1115336,
+     "orient": {
+      "N": 0,
+      "NE": 13,
+      "E": 28,
+      "SE": 29,
+      "S": 31,
+      "SW": 0,
+      "W": 0,
+      "NW": 0
+     }
+    }
+   ],
+   "voiture": {
+    "la-sarraz": 114,
+    "anzere": 56,
+    "chermignon": 41
+   },
+   "train": {
+    "la-sarraz": 176,
+    "anzere": 129,
+    "chermignon": 102
+   }
+  },
+  {
+   "id": "zinal",
+   "nom": "Zinal",
+   "region": "Valais",
+   "favori": true,
+   "magic": "Grimentz-Zinal",
+   "village": "Zinal VS",
+   "arret": "Zinal, télécabine",
+   "arret_id": "8584723",
+   "lat": 46.13819,
+   "lon": 7.624496,
+   "secteurs": [
+    {
+     "nom": "Corne de Sorebois",
+     "alt": 2872,
+     "bas": 2619,
+     "lat": 46.15073,
+     "lon": 7.58769,
+     "e": 2611516,
+     "n": 1111039,
+     "orient": {
+      "N": 13,
+      "NE": 29,
+      "E": 22,
+      "SE": 20,
+      "S": 1,
+      "SW": 1,
+      "W": 13,
+      "NW": 1
+     }
+    },
+    {
+     "nom": "La Combe / Chiesso",
+     "alt": 2643,
+     "bas": 2189,
+     "lat": 46.14741,
+     "lon": 7.59269,
+     "e": 2611903,
+     "n": 1110670,
+     "orient": {
+      "N": 0,
+      "NE": 18,
+      "E": 55,
+      "SE": 25,
+      "S": 2,
+      "SW": 0,
+      "W": 0,
+      "NW": 0
+     }
+    }
+   ],
+   "voiture": {
+    "la-sarraz": 116,
+    "anzere": 58,
+    "chermignon": 43
+   },
+   "train": {
+    "la-sarraz": 175,
+    "anzere": 128,
+    "chermignon": 101
+   }
+  },
+  {
+   "id": "st-luc",
+   "nom": "Saint-Luc / Chandolin",
+   "region": "Valais",
+   "favori": true,
+   "magic": "St-Luc / Chandolin",
+   "village": "St-Luc VS",
+   "arret": "St-Luc, poste",
+   "arret_id": "8501779",
+   "lat": 46.223557,
+   "lon": 7.593055,
+   "secteurs": [
+    {
+     "nom": "Le Rotsé",
+     "alt": 2596,
+     "bas": 1965,
+     "lat": 46.2383,
+     "lon": 7.61743,
+     "e": 2613792,
+     "n": 1120778,
+     "orient": {
+      "N": 1,
+      "NE": 0,
+      "E": 1,
+      "SE": 3,
+      "S": 13,
+      "SW": 51,
+      "W": 13,
+      "NW": 19
+     }
+    },
+    {
+     "nom": "Tsapé (Chandolin)",
+     "alt": 2464,
+     "bas": 1940,
+     "lat": 46.25155,
+     "lon": 7.62052,
+     "e": 2614026,
+     "n": 1122252,
+     "orient": {
+      "N": 0,
+      "NE": 0,
+      "E": 0,
+      "SE": 0,
+      "S": 0,
+      "SW": 53,
+      "W": 39,
+      "NW": 8
+     }
+    },
+    {
+     "nom": "Tignousa",
+     "alt": 2171,
+     "bas": 1681,
+     "lat": 46.22899,
+     "lon": 7.60957,
+     "e": 2613187,
+     "n": 1119742,
+     "orient": {
+      "N": 0,
+      "NE": 0,
+      "E": 0,
+      "SE": 0,
+      "S": 38,
+      "SW": 61,
+      "W": 2,
+      "NW": 0
+     }
+    }
+   ],
+   "voiture": {
+    "la-sarraz": 113,
+    "anzere": 55,
+    "chermignon": 39
+   },
+   "train": {
+    "la-sarraz": 163,
+    "anzere": 116,
+    "chermignon": 89
+   }
+  },
+  {
+   "id": "vercorin",
+   "nom": "Vercorin",
+   "region": "Valais",
+   "favori": false,
+   "magic": "Vercorin",
+   "village": "Vercorin VS",
+   "arret": "Vercorin (station aval)",
+   "arret_id": "8530136",
+   "lat": 46.254026,
+   "lon": 7.534116,
+   "secteurs": [
+    {
+     "nom": "Mont Major",
+     "alt": 2360,
+     "bas": 1898,
+     "lat": 46.22463,
+     "lon": 7.53208,
+     "e": 2607210,
+     "n": 1119247,
+     "orient": {
+      "N": 20,
+      "NE": 58,
+      "E": 18,
+      "SE": 0,
+      "S": 0,
+      "SW": 0,
+      "W": 4,
+      "NW": 1
+     }
+    },
+    {
+     "nom": "Crêt du Midi",
+     "alt": 2318,
+     "bas": 1313,
+     "lat": 46.22948,
+     "lon": 7.52967,
+     "e": 2607023,
+     "n": 1119786,
+     "orient": {
+      "N": 31,
+      "NE": 42,
+      "E": 4,
+      "SE": 0,
+      "S": 0,
+      "SW": 0,
+      "W": 6,
+      "NW": 17
+     }
+    }
+   ],
+   "voiture": {
+    "la-sarraz": 100,
+    "anzere": 42,
+    "chermignon": 27
+   },
+   "train": {
+    "la-sarraz": 157,
+    "anzere": 103,
+    "chermignon": 68
+   }
+  },
+  {
+   "id": "nax",
+   "nom": "Nax, Mont-Noble",
+   "region": "Valais",
+   "favori": true,
+   "magic": "Nax - Mt-Noble",
+   "village": "Nax VS",
+   "arret": "Nax, centre",
+   "arret_id": "8501332",
+   "lat": 46.228286,
+   "lon": 7.428421,
+   "secteurs": [
+    {
+     "nom": "Mont Noble",
+     "alt": 2637,
+     "bas": 2175,
+     "lat": 46.20656,
+     "lon": 7.4908,
+     "e": 2604026,
+     "n": 1117236,
+     "orient": {
+      "N": 7,
+      "NE": 4,
+      "E": 0,
+      "SE": 0,
+      "S": 4,
+      "SW": 35,
+      "W": 28,
+      "NW": 22
+     }
+    },
+    {
+     "nom": "La Vachette",
+     "alt": 2287,
+     "bas": 1808,
+     "lat": 46.21115,
+     "lon": 7.47921,
+     "e": 2603131,
+     "n": 1117745,
+     "orient": {
+      "N": 23,
+      "NE": 0,
+      "E": 0,
+      "SE": 0,
+      "S": 0,
+      "SW": 0,
+      "W": 17,
+      "NW": 60
+     }
+    }
+   ],
+   "voiture": {
+    "la-sarraz": 94,
+    "anzere": 36,
+    "chermignon": 30
+   },
+   "train": {
+    "la-sarraz": 155,
+    "anzere": 90,
+    "chermignon": 85
+   }
+  },
+  {
+   "id": "ovronnaz",
+   "nom": "Ovronnaz",
+   "region": "Valais",
+   "favori": true,
+   "magic": "Ovronnaz",
+   "village": "Ovronnaz VS",
+   "arret": "Ovronnaz (télésiège)",
+   "arret_id": "8530149",
+   "lat": 46.204641,
+   "lon": 7.160471,
+   "secteurs": [
+    {
+     "nom": "Lui Fleurie",
+     "alt": 2255,
+     "bas": 1992,
+     "lat": 46.20183,
+     "lon": 7.12394,
+     "e": 2575709,
+     "n": 1116757,
+     "orient": {
+      "N": 20,
+      "NE": 28,
+      "E": 13,
+      "SE": 10,
+      "S": 26,
+      "SW": 3,
+      "W": 0,
+      "NW": 1
+     }
+    },
+    {
+     "nom": "Col de Forcle",
+     "alt": 2168,
+     "bas": 1853,
+     "lat": 46.20155,
+     "lon": 7.1315,
+     "e": 2576293,
+     "n": 1116724,
+     "orient": {
+      "N": 6,
+      "NE": 24,
+      "E": 42,
+      "SE": 11,
+      "S": 16,
+      "SW": 1,
+      "W": 0,
+      "NW": 0
+     }
+    },
+    {
+     "nom": "Jorasse",
+     "alt": 1939,
+     "bas": 1386,
+     "lat": 46.20373,
+     "lon": 7.14188,
+     "e": 2577095,
+     "n": 1116963,
+     "orient": {
+      "N": 6,
+      "NE": 32,
+      "E": 45,
+      "SE": 4,
+      "S": 12,
+      "SW": 0,
+      "W": 0,
+      "NW": 0
+     }
+    }
+   ],
+   "voiture": {
+    "la-sarraz": 89,
+    "anzere": 49,
+    "chermignon": 49
+   },
+   "train": {
+    "la-sarraz": 149,
+    "anzere": 109,
+    "chermignon": 111
+   }
+  },
+  {
+   "id": "evolene",
+   "nom": "Evolène",
+   "region": "Valais",
+   "favori": false,
+   "magic": "Espace Dent-Blanche (Evolène)",
+   "village": "Evolène VS",
+   "arret": "Evolène, Planchet",
+   "arret_id": "8581165",
+   "lat": 46.118168,
+   "lon": 7.487826,
+   "secteurs": [
+    {
+     "nom": "La Meina",
+     "alt": 2138,
+     "bas": 1400,
+     "lat": 46.12105,
+     "lon": 7.45557,
+     "e": 2601309,
+     "n": 1107728,
+     "orient": {
+      "N": 12,
+      "NE": 12,
+      "E": 68,
+      "SE": 8,
+      "S": 0,
+      "SW": 0,
+      "W": 0,
+      "NW": 1
+     }
+    }
+   ],
+   "voiture": {
+    "la-sarraz": 105,
+    "anzere": 47,
+    "chermignon": 44
+   },
+   "train": {
+    "la-sarraz": 151,
+    "anzere": 88,
+    "chermignon": 86
+   }
+  },
+  {
+   "id": "marecottes",
+   "nom": "Les Marécottes",
+   "region": "Valais",
+   "favori": false,
+   "magic": "Les Marécottes",
+   "village": "Les Marécottes VS",
+   "arret": "Les Marécottes",
+   "arret_id": "8501563",
+   "lat": 46.112314,
+   "lon": 7.011692,
+   "secteurs": [
+    {
+     "nom": "Le Vélard",
+     "alt": 2196,
+     "bas": 1726,
+     "lat": 46.12353,
+     "lon": 6.98187,
+     "e": 2564693,
+     "n": 1108107,
+     "orient": {
+      "N": 0,
+      "NE": 4,
+      "E": 27,
+      "SE": 49,
+      "S": 19,
+      "SW": 0,
+      "W": 0,
+      "NW": 0
+     }
+    },
+    {
+     "nom": "La Creusaz",
+     "alt": 1774,
+     "bas": 1119,
+     "lat": 46.11845,
+     "lon": 6.99436,
+     "e": 2565655,
+     "n": 1107536,
+     "orient": {
+      "N": 0,
+      "NE": 0,
+      "E": 13,
+      "SE": 87,
+      "S": 0,
+      "SW": 0,
+      "W": 0,
+      "NW": 0
+     }
+    }
+   ],
+   "voiture": {
+    "la-sarraz": 77,
+    "anzere": 55,
+    "chermignon": 54
+   },
+   "train": {
+    "la-sarraz": 112,
+    "anzere": 100,
+    "chermignon": 98
+   }
+  },
+  {
+   "id": "torrent",
+   "nom": "Loèche-les-Bains, Torrent",
+   "region": "Valais",
+   "favori": false,
+   "magic": "Leukerbad (Torrent & Gemmi)",
+   "village": "Leukerbad VS",
+   "arret": "Leukerbad, Busterminal",
+   "arret_id": "8501656",
+   "lat": 46.379789,
+   "lon": 7.626409,
+   "secteurs": [
+    {
+     "nom": "Rinderhütte",
+     "alt": 2311,
+     "bas": 1933,
+     "lat": 46.3687,
+     "lon": 7.6485,
+     "e": 2616149,
+     "n": 1135280,
+     "orient": {
+      "N": 1,
+      "NE": 0,
+      "E": 0,
+      "SE": 1,
+      "S": 30,
+      "SW": 11,
+      "W": 38,
+      "NW": 19
+     }
+    },
+    {
+     "nom": "Torrentalp",
+     "alt": 1933,
+     "bas": 1549,
+     "lat": 46.3617,
+     "lon": 7.63509,
+     "e": 2615119,
+     "n": 1134499,
+     "orient": {
+      "N": 0,
+      "NE": 0,
+      "E": 0,
+      "SE": 0,
+      "S": 19,
+      "SW": 10,
+      "W": 55,
+      "NW": 16
+     }
+    }
+   ],
+   "voiture": {
+    "la-sarraz": 116,
+    "anzere": 58,
+    "chermignon": 39
+   },
+   "train": {
+    "la-sarraz": 151,
+    "anzere": 103,
+    "chermignon": 77
+   }
+  },
+  {
+   "id": "lauchernalp",
+   "nom": "Lauchernalp (Lötschental)",
+   "region": "Valais",
+   "favori": false,
+   "magic": "Lauchernalp",
+   "village": "Wiler (Lötschen) VS",
+   "arret": "Wiler (Lötschen), Talstation",
+   "arret_id": "8507771",
+   "lat": 46.401797,
+   "lon": 7.777955,
+   "secteurs": [
+    {
+     "nom": "Hockenhorngrat",
+     "alt": 3081,
+     "bas": 2719,
+     "lat": 46.42982,
+     "lon": 7.74804,
+     "e": 2623782,
+     "n": 1142100,
+     "orient": {
+      "N": 11,
+      "NE": 1,
+      "E": 25,
+      "SE": 44,
+      "S": 13,
+      "SW": 0,
+      "W": 0,
+      "NW": 7
+     }
+    },
+    {
+     "nom": "Gandegg",
+     "alt": 2718,
+     "bas": 2105,
+     "lat": 46.4255,
+     "lon": 7.75823,
+     "e": 2624567,
+     "n": 1141623,
+     "orient": {
+      "N": 0,
+      "NE": 0,
+      "E": 12,
+      "SE": 62,
+      "S": 24,
+      "SW": 2,
+      "W": 0,
+      "NW": 0
+     }
+    },
+    {
+     "nom": "Stafel",
+     "alt": 2110,
+     "bas": 1961,
+     "lat": 46.41492,
+     "lon": 7.76912,
+     "e": 2625409,
+     "n": 1140450,
+     "orient": {
+      "N": 0,
+      "NE": 1,
+      "E": 5,
+      "SE": 61,
+      "S": 32,
+      "SW": 1,
+      "W": 0,
+      "NW": 0
+     }
+    }
+   ],
+   "voiture": {
+    "la-sarraz": 122,
+    "anzere": 64,
+    "chermignon": 48
+   },
+   "train": {
+    "la-sarraz": 185,
+    "anzere": 142,
+    "chermignon": 87
+   }
+  },
+  {
+   "id": "belalp",
+   "nom": "Blatten-Belalp",
+   "region": "Valais",
+   "favori": false,
+   "magic": "Blatten-Belalp",
+   "village": "Blatten bei Naters VS",
+   "arret": "Blatten b. Naters,Luftseilbahn",
+   "arret_id": "8501754",
+   "lat": 46.359204,
+   "lon": 7.983696,
+   "secteurs": [
+    {
+     "nom": "Hohbiel (Hohstock)",
+     "alt": 2676,
+     "bas": 2149,
+     "lat": 46.39736,
+     "lon": 7.97773,
+     "e": 2641462,
+     "n": 1138587,
+     "orient": {
+      "N": 0,
+      "NE": 0,
+      "E": 2,
+      "SE": 13,
+      "S": 68,
+      "SW": 17,
+      "W": 0,
+      "NW": 0
+     }
+    },
+    {
+     "nom": "Schönbiel (Sparrhorn)",
+     "alt": 2301,
+     "bas": 2049,
+     "lat": 46.37931,
+     "lon": 7.97163,
+     "e": 2641006,
+     "n": 1136577,
+     "orient": {
+      "N": 0,
+      "NE": 0,
+      "E": 16,
+      "SE": 29,
+      "S": 14,
+      "SW": 19,
+      "W": 21,
+      "NW": 0
+     }
+    }
+   ],
+   "voiture": {
+    "la-sarraz": 132,
+    "anzere": 75,
+    "chermignon": 59
+   },
+   "train": {
+    "la-sarraz": 149,
+    "anzere": 120,
+    "chermignon": 107
+   }
+  },
+  {
+   "id": "saas-fee",
+   "nom": "Saas-Fee",
+   "region": "Valais",
+   "favori": false,
+   "magic": "Saas-Fee",
+   "village": "Saas-Fee VS",
+   "arret": "Saas-Fee, Busterminal",
+   "arret_id": "8501782",
+   "lat": 46.108796,
+   "lon": 7.929573,
+   "secteurs": [
+    {
+     "nom": "Mittelallalin",
+     "alt": 3444,
+     "bas": 2991,
+     "lat": 46.05759,
+     "lon": 7.9055,
+     "e": 2636131,
+     "n": 1100781,
+     "orient": {
+      "N": 32,
+      "NE": 16,
+      "E": 14,
+      "SE": 10,
+      "S": 3,
+      "SW": 1,
+      "W": 0,
+      "NW": 24
+     }
+    },
+    {
+     "nom": "Längfluh",
+     "alt": 2860,
+     "bas": 2452,
+     "lat": 46.0848,
+     "lon": 7.8958,
+     "e": 2635363,
+     "n": 1103801,
+     "orient": {
+      "N": 18,
+      "NE": 55,
+      "E": 9,
+      "SE": 4,
+      "S": 0,
+      "SW": 0,
+      "W": 0,
+      "NW": 14
+     }
+    },
+    {
+     "nom": "Plattjen",
+     "alt": 2568,
+     "bas": 1797,
+     "lat": 46.09063,
+     "lon": 7.943,
+     "e": 2639010,
+     "n": 1104472,
+     "orient": {
+      "N": 29,
+      "NE": 35,
+      "E": 1,
+      "SE": 0,
+      "S": 0,
+      "SW": 0,
+      "W": 10,
+      "NW": 26
+     }
+    }
+   ],
+   "voiture": {
+    "la-sarraz": 140,
+    "anzere": 83,
+    "chermignon": 67
+   },
+   "train": {
+    "la-sarraz": 203,
+    "anzere": 161,
+    "chermignon": 129
+   }
+  },
+  {
+   "id": "saas-almagell",
+   "nom": "Saas-Almagell",
+   "region": "Valais",
+   "favori": false,
+   "magic": "Saas-Almagell",
+   "village": "Saas-Almagell VS",
+   "arret": "Saas-Almagell, Dorfplatz",
+   "arret_id": "8501780",
+   "lat": 46.094264,
+   "lon": 7.957519,
+   "secteurs": [
+    {
+     "nom": "Heidbodme",
+     "alt": 2344,
+     "bas": 1830,
+     "lat": 46.08213,
+     "lon": 7.97544,
+     "e": 2641525,
+     "n": 1103544,
+     "orient": {
+      "N": 2,
+      "NE": 0,
+      "E": 0,
+      "SE": 0,
+      "S": 1,
+      "SW": 19,
+      "W": 68,
+      "NW": 10
+     }
+    }
+   ],
+   "voiture": {
+    "la-sarraz": 140,
+    "anzere": 83,
+    "chermignon": 67
+   },
+   "train": {
+    "la-sarraz": 203,
+    "anzere": 161,
+    "chermignon": 129
+   }
+  },
+  {
+   "id": "visperterminen",
+   "nom": "Visperterminen",
+   "region": "Valais",
+   "favori": false,
+   "magic": "Visperterminen",
+   "village": "Visperterminen VS",
+   "arret": "Visperterminen, Busterminal",
+   "arret_id": "8501963",
+   "lat": 46.25812,
+   "lon": 7.902902,
+   "secteurs": [
+    {
+     "nom": "Giw",
+     "alt": 1958,
+     "bas": 1380,
+     "lat": 46.25555,
+     "lon": 7.92312,
+     "e": 2637359,
+     "n": 1122796,
+     "orient": {
+      "N": 12,
+      "NE": 0,
+      "E": 0,
+      "SE": 0,
+      "S": 2,
+      "SW": 20,
+      "W": 45,
+      "NW": 21
+     }
+    }
+   ],
+   "voiture": {
+    "la-sarraz": 128,
+    "anzere": 71,
+    "chermignon": 55
+   },
+   "train": {
+    "la-sarraz": 153,
+    "anzere": 135,
+    "chermignon": 75
+   }
+  },
+  {
+   "id": "rosswald",
+   "nom": "Rosswald",
+   "region": "Valais",
+   "favori": false,
+   "magic": "Rosswald",
+   "village": "Ried-Brig VS",
+   "arret": "Ried-Brig (Rosswald Talstat.)",
+   "arret_id": "8530233",
+   "lat": 46.313842,
+   "lon": 8.025881,
+   "secteurs": [
+    {
+     "nom": "Rosswald",
+     "alt": 1822,
+     "bas": 1032,
+     "lat": 46.30435,
+     "lon": 8.04093,
+     "e": 2646402,
+     "n": 1128283,
+     "orient": {
+      "N": 6,
+      "NE": 1,
+      "E": 0,
+      "SE": 0,
+      "S": 5,
+      "SW": 4,
+      "W": 21,
+      "NW": 63
+     }
+    }
+   ],
+   "voiture": {
+    "la-sarraz": 125,
+    "anzere": 67,
+    "chermignon": 51
+   },
+   "train": {
+    "la-sarraz": 180,
+    "anzere": 130,
+    "chermignon": 107
+   }
+  },
+  {
+   "id": "diablerets",
+   "nom": "Les Diablerets, Meilleret",
+   "region": "Vaud et Fribourg",
+   "favori": true,
+   "magic": "Les Diablerets",
+   "village": "Les Diablerets VD",
+   "arret": "Les Diablerets, gare",
+   "arret_id": "8579125",
+   "lat": 46.351169,
+   "lon": 7.15553,
+   "secteurs": [
+    {
+     "nom": "Meilleret",
+     "alt": 1945,
+     "bas": 1532,
+     "lat": 46.33421,
+     "lon": 7.12078,
+     "e": 2575525,
+     "n": 1131474,
+     "orient": {
+      "N": 25,
+      "NE": 27,
+      "E": 24,
+      "SE": 9,
+      "S": 3,
+      "SW": 1,
+      "W": 3,
+      "NW": 10
+     }
+    }
+   ],
+   "voiture": {
+    "la-sarraz": 69,
+    "anzere": 79,
+    "chermignon": 78
+   },
+   "train": {
+    "la-sarraz": 125,
+    "anzere": 146,
+    "chermignon": 144
+   }
+  },
+  {
+   "id": "glacier3000",
+   "nom": "Glacier 3000",
+   "region": "Vaud et Fribourg",
+   "favori": true,
+   "magic": "Glacier 3000",
+   "village": "Col du Pillon",
+   "arret": "Col-du-Pillon, Glacier 3000",
+   "arret_id": "8501793",
+   "lat": 46.353823,
+   "lon": 7.205611,
+   "secteurs": [
+    {
+     "nom": "Scex Rouge",
+     "alt": 2931,
+     "bas": 2817,
+     "lat": 46.3264,
+     "lon": 7.20476,
+     "e": 2581989,
+     "n": 1130583,
+     "orient": {
+      "N": 22,
+      "NE": 15,
+      "E": 2,
+      "SE": 0,
+      "S": 1,
+      "SW": 23,
+      "W": 14,
+      "NW": 23
+     }
+    },
+    {
+     "nom": "Cabane des Diablerets",
+     "alt": 2524,
+     "bas": 1920,
+     "lat": 46.33999,
+     "lon": 7.21487,
+     "e": 2582772,
+     "n": 1132092,
+     "orient": {
+      "N": 42,
+      "NE": 7,
+      "E": 7,
+      "SE": 2,
+      "S": 0,
+      "SW": 1,
+      "W": 5,
+      "NW": 36
+     }
+    },
+    {
+     "nom": "Oldenegg",
+     "alt": 1931,
+     "bas": 1348,
+     "lat": 46.35144,
+     "lon": 7.23815,
+     "e": 2584567,
+     "n": 1133359,
+     "orient": {
+      "N": 55,
+      "NE": 25,
+      "E": 2,
+      "SE": 1,
+      "S": 0,
+      "SW": 0,
+      "W": 2,
+      "NW": 15
+     }
+    }
+   ],
+   "voiture": {
+    "la-sarraz": 74,
+    "anzere": 84,
+    "chermignon": 83
+   },
+   "train": {
+    "la-sarraz": 145,
+    "anzere": 162,
+    "chermignon": 160
+   }
+  },
+  {
+   "id": "villars",
+   "nom": "Villars-Gryon",
+   "region": "Vaud et Fribourg",
+   "favori": false,
+   "magic": "Villars-Gryon",
+   "village": "Villars-sur-Ollon VD",
+   "arret": "Villars-sur-Ollon",
+   "arret_id": "8501495",
+   "lat": 46.296261,
+   "lon": 7.056231,
+   "secteurs": [
+    {
+     "nom": "Grand Chamossaire",
+     "alt": 2098,
+     "bas": 1787,
+     "lat": 46.32658,
+     "lon": 7.06175,
+     "e": 2570976,
+     "n": 1130646,
+     "orient": {
+      "N": 0,
+      "NE": 9,
+      "E": 14,
+      "SE": 16,
+      "S": 31,
+      "SW": 14,
+      "W": 10,
+      "NW": 6
+     }
+    },
+    {
+     "nom": "Chaux Ronde",
+     "alt": 1974,
+     "bas": 1348,
+     "lat": 46.32062,
+     "lon": 7.084,
+     "e": 2572686,
+     "n": 1129975,
+     "orient": {
+      "N": 1,
+      "NE": 0,
+      "E": 2,
+      "SE": 18,
+      "S": 67,
+      "SW": 9,
+      "W": 1,
+      "NW": 2
+     }
+    },
+    {
+     "nom": "Les Chaux",
+     "alt": 1767,
+     "bas": 1215,
+     "lat": 46.29506,
+     "lon": 7.10462,
+     "e": 2574262,
+     "n": 1127127,
+     "orient": {
+      "N": 4,
+      "NE": 0,
+      "E": 0,
+      "SE": 0,
+      "S": 37,
+      "SW": 26,
+      "W": 4,
+      "NW": 29
+     }
+    }
+   ],
+   "voiture": {
+    "la-sarraz": 64,
+    "anzere": 69,
+    "chermignon": 68
+   },
+   "train": {
+    "la-sarraz": 102,
+    "anzere": 125,
+    "chermignon": 123
+   }
+  },
+  {
+   "id": "leysin",
+   "nom": "Leysin",
+   "region": "Vaud et Fribourg",
+   "favori": false,
+   "magic": "Leysin",
+   "village": "Leysin VD",
+   "arret": "Leysin-Feydey",
+   "arret_id": "8501482",
+   "lat": 46.344441,
+   "lon": 7.008359,
+   "secteurs": [
+    {
+     "nom": "Chaux-de-Mont",
+     "alt": 2195,
+     "bas": 1893,
+     "lat": 46.37218,
+     "lon": 6.99835,
+     "e": 2566122,
+     "n": 1135740,
+     "orient": {
+      "N": 9,
+      "NE": 6,
+      "E": 9,
+      "SE": 13,
+      "S": 18,
+      "SW": 30,
+      "W": 12,
+      "NW": 3
+     }
+    },
+    {
+     "nom": "La Berneuse",
+     "alt": 2036,
+     "bas": 1326,
+     "lat": 46.35954,
+     "lon": 7.00287,
+     "e": 2566462,
+     "n": 1134333,
+     "orient": {
+      "N": 1,
+      "NE": 3,
+      "E": 27,
+      "SE": 43,
+      "S": 9,
+      "SW": 11,
+      "W": 3,
+      "NW": 3
+     }
+    }
+   ],
+   "voiture": {
+    "la-sarraz": 70,
+    "anzere": 80,
+    "chermignon": 79
+   },
+   "train": {
+    "la-sarraz": 95,
+    "anzere": 143,
+    "chermignon": 114
+   }
+  },
+  {
+   "id": "rochers-de-naye",
+   "nom": "Rochers-de-Naye",
+   "region": "Vaud et Fribourg",
+   "favori": false,
+   "magic": "Les Rochers-de-Naye",
+   "village": "Montreux VD",
+   "arret": "Rochers-de-Naye",
+   "arret_id": "8501369",
+   "lat": 46.435883,
+   "lon": 6.910443,
+   "secteurs": [
+    {
+     "nom": "Rochers-de-Naye",
+     "alt": 2042,
+     "bas": 392,
+     "lat": 46.4318,
+     "lon": 6.97601,
+     "e": 2564442,
+     "n": 1142378,
+     "orient": {
+      "N": 2,
+      "NE": 2,
+      "E": 1,
+      "SE": 3,
+      "S": 14,
+      "SW": 18,
+      "W": 25,
+      "NW": 36
+     }
+    }
+   ],
+   "voiture": {
+    "la-sarraz": 39,
+    "anzere": 71,
+    "chermignon": 70
+   },
+   "train": {
+    "la-sarraz": 115,
+    "anzere": 149,
+    "chermignon": 147
+   }
+  },
+  {
+   "id": "moleson",
+   "nom": "Moléson",
+   "region": "Vaud et Fribourg",
+   "favori": false,
+   "magic": "Moléson",
+   "village": "Moléson-sur-Gruyères",
+   "arret": "Moléson-sur-Gruyères",
+   "arret_id": "8504880",
+   "lat": 46.561283,
+   "lon": 7.038148,
+   "secteurs": [
+    {
+     "nom": "Le Moléson",
+     "alt": 1972,
+     "bas": 1511,
+     "lat": 46.54735,
+     "lon": 7.01817,
+     "e": 2567751,
+     "n": 1155205,
+     "orient": {
+      "N": 26,
+      "NE": 19,
+      "E": 32,
+      "SE": 6,
+      "S": 1,
+      "SW": 3,
+      "W": 7,
+      "NW": 7
+     }
+    }
+   ],
+   "voiture": {
+    "la-sarraz": 63,
+    "anzere": 101,
+    "chermignon": 100
+   },
+   "train": {
+    "la-sarraz": 146,
+    "anzere": 231,
+    "chermignon": 229
+   }
+  },
+  {
+   "id": "charmey",
+   "nom": "Charmey",
+   "region": "Vaud et Fribourg",
+   "favori": false,
+   "magic": "Charmey",
+   "village": "Charmey (Gruyère) FR",
+   "arret": "Charmey (Gruyère), télécabine",
+   "arret_id": "8583867",
+   "lat": 46.618134,
+   "lon": 7.167334,
+   "secteurs": [
+    {
+     "nom": "Vounetse",
+     "alt": 1611,
+     "bas": 871,
+     "lat": 46.62602,
+     "lon": 7.20713,
+     "e": 2582270,
+     "n": 1163890,
+     "orient": {
+      "N": 7,
+      "NE": 0,
+      "E": 0,
+      "SE": 2,
+      "S": 12,
+      "SW": 15,
+      "W": 32,
+      "NW": 32
+     }
+    }
+   ],
+   "voiture": {
+    "la-sarraz": 64,
+    "anzere": 102,
+    "chermignon": 101
+   },
+   "train": {
+    "la-sarraz": 145,
+    "anzere": 203,
+    "chermignon": 227
+   }
+  },
+  {
+   "id": "jaun",
+   "nom": "Jaun",
+   "region": "Vaud et Fribourg",
+   "favori": false,
+   "magic": "Jaun",
+   "village": "Jaun FR",
+   "arret": "Jaun, Bergbahnen",
+   "arret_id": "8504938",
+   "lat": 46.610223,
+   "lon": 7.28761,
+   "secteurs": [
+    {
+     "nom": "Gastlosen",
+     "alt": 1569,
+     "bas": 1022,
+     "lat": 46.59542,
+     "lon": 7.28464,
+     "e": 2588199,
+     "n": 1160473,
+     "orient": {
+      "N": 64,
+      "NE": 18,
+      "E": 1,
+      "SE": 0,
+      "S": 0,
+      "SW": 0,
+      "W": 0,
+      "NW": 17
+     }
+    }
+   ],
+   "voiture": {
+    "la-sarraz": 77,
+    "anzere": 115,
+    "chermignon": 114
+   },
+   "train": {
+    "la-sarraz": 159,
+    "anzere": 260,
+    "chermignon": 172
+   }
+  },
+  {
+   "id": "schwarzsee",
+   "nom": "Schwarzsee / Lac Noir",
+   "region": "Vaud et Fribourg",
+   "favori": false,
+   "magic": "Schwarzsee",
+   "village": "Schwarzsee FR",
+   "arret": "Schwarzsee, Gypsera",
+   "arret_id": "8577849",
+   "lat": 46.670579,
+   "lon": 7.288256,
+   "secteurs": [
+    {
+     "nom": "Kaiseregg",
+     "alt": 1747,
+     "bas": 1354,
+     "lat": 46.65839,
+     "lon": 7.31511,
+     "e": 2590545,
+     "n": 1167470,
+     "orient": {
+      "N": 7,
+      "NE": 1,
+      "E": 0,
+      "SE": 0,
+      "S": 0,
+      "SW": 10,
+      "W": 28,
+      "NW": 54
+     }
+    }
+   ],
+   "voiture": {
+    "la-sarraz": 92,
+    "anzere": 131,
+    "chermignon": 130
+   },
+   "train": {
+    "la-sarraz": 154,
+    "anzere": 240,
+    "chermignon": 207
+   }
+  },
+  {
+   "id": "ste-croix",
+   "nom": "Sainte-Croix / Les Rasses",
+   "region": "Jura vaudois",
+   "favori": false,
+   "magic": "Ste-Croix/Les Rasses",
+   "village": "Les Rasses VD",
+   "arret": "Les Rasses, Grand-Hôtel",
+   "arret_id": "8579287",
+   "lat": 46.827887,
+   "lon": 6.534498,
+   "secteurs": [
+    {
+     "nom": "Le Chasseron",
+     "alt": 1607,
+     "bas": 1181,
+     "lat": 46.8518,
+     "lon": 6.53823,
+     "e": 2531330,
+     "n": 1189357,
+     "orient": {
+      "N": 0,
+      "NE": 0,
+      "E": 2,
+      "SE": 41,
+      "S": 3,
+      "SW": 0,
+      "W": 3,
+      "NW": 51
+     }
+    }
+   ],
+   "voiture": {
+    "la-sarraz": 38,
+    "anzere": 127,
+    "chermignon": 126
+   },
+   "train": {
+    "la-sarraz": 92,
+    "anzere": 213,
+    "chermignon": 215
+   }
+  },
+  {
+   "id": "la-dole",
+   "nom": "La Dôle (Jura-sur-Léman)",
+   "region": "Jura vaudois",
+   "favori": false,
+   "magic": "Jura-sur-Léman (transfrontalier)",
+   "village": "La Givrine VD",
+   "arret": "La Givrine",
+   "arret_id": "8501061",
+   "lat": 46.454601,
+   "lon": 6.111437,
+   "secteurs": [
+    {
+     "nom": "La Dôle",
+     "alt": 1662,
+     "bas": 1232,
+     "lat": 46.42593,
+     "lon": 6.09917,
+     "e": 2497040,
+     "n": 1142499,
+     "orient": {
+      "N": 11,
+      "NE": 3,
+      "E": 3,
+      "SE": 11,
+      "S": 0,
+      "SW": 0,
+      "W": 22,
+      "NW": 50
+     }
+    }
+   ],
+   "voiture": {
+    "la-sarraz": 53,
+    "anzere": 127,
+    "chermignon": 126
+   },
+   "train": {
+    "la-sarraz": 118,
+    "anzere": 203,
+    "chermignon": 201
+   }
+  },
+  {
+   "id": "gstaad",
+   "nom": "Gstaad (Rougemont)",
+   "region": "Berne et Suisse centrale",
+   "favori": false,
+   "magic": "Bergbahnen Gstaad",
+   "village": "Rougemont VD",
+   "arret": "Rougemont",
+   "arret_id": "8501397",
+   "lat": 46.488461,
+   "lon": 7.208827,
+   "secteurs": [
+    {
+     "nom": "La Videmanette",
+     "alt": 2140,
+     "bas": 992,
+     "lat": 46.45886,
+     "lon": 7.2039,
+     "e": 2581967,
+     "n": 1145308,
+     "orient": {
+      "N": 36,
+      "NE": 5,
+      "E": 8,
+      "SE": 9,
+      "S": 1,
+      "SW": 0,
+      "W": 10,
+      "NW": 31
+     }
+    }
+   ],
+   "voiture": {
+    "la-sarraz": 87,
+    "anzere": 98,
+    "chermignon": 97
+   },
+   "train": {
+    "la-sarraz": 150,
+    "anzere": 198,
+    "chermignon": 196
+   }
+  },
+  {
+   "id": "hasliberg",
+   "nom": "Meiringen-Hasliberg",
+   "region": "Berne et Suisse centrale",
+   "favori": false,
+   "magic": "Meiringen-Hasliberg",
+   "village": "Hasliberg Wasserwendi",
+   "arret": "Hasliberg Twing (Gondelbahn)",
+   "arret_id": "8530349",
+   "lat": 46.745188,
+   "lon": 8.195052,
+   "secteurs": [
+    {
+     "nom": "Glogghüs",
+     "alt": 2432,
+     "bas": 2006,
+     "lat": 46.76341,
+     "lon": 8.25893,
+     "e": 2662663,
+     "n": 1179464,
+     "orient": {
+      "N": 7,
+      "NE": 8,
+      "E": 2,
+      "SE": 1,
+      "S": 9,
+      "SW": 57,
+      "W": 15,
+      "NW": 2
+     }
+    },
+    {
+     "nom": "Planplatten",
+     "alt": 2233,
+     "bas": 1704,
+     "lat": 46.7377,
+     "lon": 8.25715,
+     "e": 2662557,
+     "n": 1176605,
+     "orient": {
+      "N": 20,
+      "NE": 2,
+      "E": 0,
+      "SE": 9,
+      "S": 4,
+      "SW": 5,
+      "W": 36,
+      "NW": 25
+     }
+    },
+    {
+     "nom": "Hochsträss",
+     "alt": 2178,
+     "bas": 1823,
+     "lat": 46.76204,
+     "lon": 8.23654,
+     "e": 2660954,
+     "n": 1179294,
+     "orient": {
+      "N": 13,
+      "NE": 5,
+      "E": 0,
+      "SE": 11,
+      "S": 16,
+      "SW": 19,
+      "W": 16,
+      "NW": 19
+     }
+    }
+   ],
+   "voiture": {
+    "la-sarraz": 142,
+    "anzere": 172,
+    "chermignon": 156
+   },
+   "train": {
+    "la-sarraz": 248,
+    "anzere": 265,
+    "chermignon": 203
+   }
+  },
+  {
+   "id": "melchsee-frutt",
+   "nom": "Melchsee-Frutt",
+   "region": "Berne et Suisse centrale",
+   "favori": false,
+   "magic": "Melchsee-Frutt",
+   "village": "Stöckalp OW",
+   "arret": "Stöckalp",
+   "arret_id": "8508854",
+   "lat": 46.802424,
+   "lon": 8.279233,
+   "secteurs": [
+    {
+     "nom": "Erzegg",
+     "alt": 2144,
+     "bas": 1895,
+     "lat": 46.75962,
+     "lon": 8.29346,
+     "e": 2665305,
+     "n": 1179071,
+     "orient": {
+      "N": 35,
+      "NE": 8,
+      "E": 5,
+      "SE": 7,
+      "S": 0,
+      "SW": 2,
+      "W": 13,
+      "NW": 30
+     }
+    },
+    {
+     "nom": "Bonistock",
+     "alt": 2162,
+     "bas": 1904,
+     "lat": 46.77767,
+     "lon": 8.28994,
+     "e": 2665014,
+     "n": 1181075,
+     "orient": {
+      "N": 10,
+      "NE": 6,
+      "E": 0,
+      "SE": 0,
+      "S": 54,
+      "SW": 12,
+      "W": 2,
+      "NW": 17
+     }
+    }
+   ],
+   "voiture": {
+    "la-sarraz": 175,
+    "anzere": 208,
+    "chermignon": 192
+   },
+   "train": {
+    "la-sarraz": 225,
+    "anzere": 325,
+    "chermignon": 263
+   }
+  },
+  {
+   "id": "sorenberg",
+   "nom": "Sörenberg, Rothorn",
+   "region": "Berne et Suisse centrale",
+   "favori": false,
+   "magic": "Sörenberg",
+   "village": "Sörenberg LU",
+   "arret": "Sörenberg, Rothornbahn",
+   "arret_id": "8508867",
+   "lat": 46.807958,
+   "lon": 8.059406,
+   "secteurs": [
+    {
+     "nom": "Brienzer Rothorn",
+     "alt": 2283,
+     "bas": 1243,
+     "lat": 46.78725,
+     "lon": 8.0445,
+     "e": 2646262,
+     "n": 1181966,
+     "orient": {
+      "N": 47,
+      "NE": 10,
+      "E": 12,
+      "SE": 9,
+      "S": 3,
+      "SW": 3,
+      "W": 3,
+      "NW": 14
+     }
+    }
+   ],
+   "voiture": {
+    "la-sarraz": 152,
+    "anzere": 208,
+    "chermignon": 191
+   },
+   "train": {
+    "la-sarraz": 202,
+    "anzere": 235,
+    "chermignon": 225
+   }
+  }
+ ]
+}

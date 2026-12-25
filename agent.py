@@ -1,0 +1,462 @@
+#!/usr/bin/env python3
+"""Agent poudreuse Magic Pass : où et quand trouver la meilleure neige.
+
+Usage : python3 agent.py            (crée site/index.html et site/donnees.json)
+Python 3.9 ou plus récent, aucune bibliothèque à installer, aucune clé, aucun abonnement.
+Données : MétéoSuisse (CC BY), WSL/SLF (CC BY 4.0), swisstopo, magicpass.ch.
+"""
+import collections
+import concurrent.futures
+import datetime as dt
+import html
+import json
+import math
+import os
+import re
+import sys
+import unicodedata
+import urllib.request
+
+try:
+    from zoneinfo import ZoneInfo
+    CH = ZoneInfo("Europe/Zurich")
+except Exception:  # Windows sans base de fuseaux horaires
+    CH = None
+
+ICI = os.path.dirname(os.path.abspath(__file__))
+UTC = dt.timezone.utc
+STAC = "https://data.geo.admin.ch/api/stac/v1/collections/ch.meteoschweiz.ogd-local-forecasting/items"
+POINTS = ("https://data.geo.admin.ch/ch.meteoschweiz.ogd-local-forecasting/"
+          "ogd-local-forecasting_meta_point.csv")
+IMIS = "https://measurement-api.slf.ch/public/api/imis/"
+BULLETIN = "https://aws.slf.ch/api/bulletin/caaml/fr/geojson"
+MAGIC = "https://www.magicpass.ch/fr/stations/opening"
+PARAMS = {"rre150h0": "pluie", "rka150p0": "jour50", "rreq10p0": "jour10", "rreq90p0": "jour90", "tre200h0": "temp",
+          "zprfr0hs": "zero", "fu3010h1": "rafale", "sre000h0": "soleil", "nprolohs": "bas"}
+JOURS = 6
+AZIMUT = dict(N=0, NE=45, E=90, SE=135, S=180, SW=225, W=270, NW=315)
+DEGRES = {"low": 1, "moderate": 2, "considerable": 3, "high": 4, "very_high": 5}
+PROBLEMES = {"new_snow": "neige fraîche", "wind_slab": "neige soufflée", "persistent_weak_layers": "neige ancienne",
+             "wet_snow": "neige mouillée", "gliding_snow": "avalanches de glissement",
+             "no_distinct_avalanche_problem": "pas de problème typique", "cornices": "corniches",
+             "favourable_situation": "situation favorable"}
+
+
+# ---------- outils ----------
+def heure_ch(t):
+    """UTC vers heure suisse (règle européenne si le système n'a pas les fuseaux)."""
+    if CH:
+        return t.astimezone(CH)
+    def dernier_dimanche(mois):
+        d = dt.datetime(t.year, mois, 31, 1, tzinfo=UTC)
+        return d - dt.timedelta(days=(d.weekday() + 1) % 7)
+    ete = dernier_dimanche(3) <= t < dernier_dimanche(10)
+    return t.astimezone(dt.timezone(dt.timedelta(hours=2 if ete else 1)))
+
+
+def ouvrir(url):
+    for essai in range(3):
+        try:
+            return urllib.request.urlopen(
+                urllib.request.Request(url, headers={"User-Agent": "agent-poudreuse/1.0"}), timeout=90)
+        except Exception as e:
+            erreur = e
+    raise erreur
+
+
+def lire_json(url):
+    with ouvrir(url) as r:
+        return json.load(r)
+
+
+def km(lat1, lon1, lat2, lon2):
+    x = (lon2 - lon1) * math.cos(math.radians((lat1 + lat2) / 2))
+    return 111.2 * math.hypot(lat2 - lat1, x)
+
+
+def cle_nom(n):
+    return re.sub(r"[^a-z0-9]", "", unicodedata.normalize("NFD", n.lower()))
+
+
+def borne(x, a=0.0, b=1.0):
+    return max(a, min(b, x))
+
+
+def iso(s):
+    t = dt.datetime.fromisoformat(s.replace("Z", "+00:00"))
+    return t if t.tzinfo else t.replace(tzinfo=UTC)
+
+
+# ---------- physique simple de la neige ----------
+def cm_par_mm(t):
+    """Centimètres de neige par millimètre d'eau, selon la température de l'air."""
+    if t >= 1.5:
+        return 0.0
+    if t >= 0:
+        return 0.7 * (1.5 - t) / 1.5
+    return min(1.5, 0.7 + 0.07 * -t)
+
+
+def ensoleillement(aspect, heure, pente=30, lat=46.3, jour=1):
+    """Part du soleil direct reçue par une pente (0 à 1), sans l'ombre des sommets voisins."""
+    decl = math.radians(-23.44 * math.cos(2 * math.pi * (jour + 10) / 365))
+    ha, la = math.radians(15 * (heure - 12.5)), math.radians(lat)
+    sh = math.sin(la) * math.sin(decl) + math.cos(la) * math.cos(decl) * math.cos(ha)
+    if sh <= 0.03:
+        return 0.0
+    ch = math.sqrt(1 - sh * sh)
+    ca = borne((math.sin(decl) - sh * math.sin(la)) / (ch * math.cos(la)), -1, 1)
+    az = math.acos(ca) if ha < 0 else 2 * math.pi - math.acos(ca)
+    p = math.radians(pente)
+    return max(0.0, sh * math.cos(p) + ch * math.sin(p) * math.cos(az - math.radians(AZIMUT[aspect])))
+
+
+# ---------- collecte ----------
+def charger_points():
+    with ouvrir(POINTS) as r:
+        lignes = r.read().decode("latin1").splitlines()
+    cles = lignes[0].split(";")
+    out = []
+    for l in lignes[1:]:
+        d = dict(zip(cles, l.split(";")))
+        try:
+            out.append(dict(id=d["point_id"], type=d["point_type_id"], nom=d["point_name"],
+                            alt=float(d["point_height_masl"]), lat=float(d["point_coordinates_wgs84_lat"]),
+                            lon=float(d["point_coordinates_wgs84_lon"])))
+        except ValueError:
+            pass
+    return out
+
+
+def choisir_point(s, points):
+    """Point MétéoSuisse de montagne le plus représentatif : proche, et d'altitude voisine."""
+    c = [p for p in points if p["type"] in "13" and p["alt"] > 900]
+    return min(c, key=lambda p: km(s["lat"], s["lon"], p["lat"], p["lon"]) + abs(p["alt"] - s["alt"]) / 60)
+
+
+def charger_previsions(ids):
+    """Dernière prévision complète, par point et par heure."""
+    dernieres = {}
+    for f in lire_json(STAC + "?limit=100")["features"]:
+        for nom, a in f["assets"].items():
+            m = re.match(r"vnut12\.lssw\.(\d{12})\.(\w+)\.csv$", nom)
+            if m and m[2] in PARAMS:
+                dernieres.setdefault(m[1], {})[m[2]] = a["href"]
+    completes = [k for k, v in dernieres.items() if len(v) == len(PARAMS)]
+    if not completes:
+        raise RuntimeError("MétéoSuisse : aucune prévision complète")
+    run = max(completes)
+    prev = {i: collections.defaultdict(dict) for i in ids}
+    def lire(couple):
+        p, url = couple
+        vus = []
+        with ouvrir(url) as r:
+            next(r)
+            for l in r:
+                i, _, date, v = l.decode("latin1").rstrip().split(";")[:4]
+                if i in prev and v not in ("", "-"):
+                    t = dt.datetime.strptime(date, "%Y%m%d%H%M").replace(tzinfo=UTC)
+                    vus.append((i, t, PARAMS[p], float(v)))
+        return vus
+    with concurrent.futures.ThreadPoolExecutor(4) as ex:
+        for vus in ex.map(lire, dernieres[run].items()):
+            for i, t, p, v in vus:
+                prev[i][t][p] = v
+    vides = [i for i, h in prev.items() if not h]
+    if vides:
+        raise RuntimeError("MétéoSuisse : pas de prévision pour les points " + ", ".join(vides))
+    return dt.datetime.strptime(run, "%Y%m%d%H%M").replace(tzinfo=UTC), prev
+
+
+def charger_mesures(secteurs):
+    """Neige fraîche, hauteur de neige, vent et température mesurés autour de chaque secteur."""
+    stations = {s["code"]: s for s in lire_json(IMIS + "stations")}
+    neige = collections.defaultdict(dict)
+    for m in lire_json(IMIS + "daily-snow?period_in_days=7"):
+        neige[m["station_code"]][m["measure_date"][:10]] = m
+    out, besoin = {}, set()
+    for cle, s in secteurs.items():
+        def poids(code):
+            st = stations[code]
+            return km(s["lat"], s["lon"], st["lat"], st["lon"]) + abs(st["elevation"] - s["alt"]) / 60
+        plates = sorted((c for c in neige if c in stations and stations[c]["type"] == "SNOW_FLAT"), key=poids)[:3]
+        plates = [c for c in plates if poids(c) < 30] or plates[:1]
+        vents = sorted((c for c, st in stations.items() if st["type"] == "WIND"), key=poids)[:1]
+        jours = collections.defaultdict(list)
+        for c in plates:
+            for j, m in neige[c].items():
+                jours[j].append((1 / (3 + poids(c)), m.get("HN_1D"), m.get("HS")))
+        def moyenne(l, i):
+            v = [(p[0], p[i]) for p in l if p[i] is not None]
+            return round(sum(a * b for a, b in v) / sum(a for a, _ in v), 1) if v else None
+        out[cle] = dict(stations=[f'{stations[c]["label"]} ({stations[c]["elevation"]:.0f} m)' for c in plates],
+                        distance=round(min(km(s["lat"], s["lon"], stations[c]["lat"], stations[c]["lon"]) for c in plates)),
+                        neige={j: moyenne(l, 1) for j, l in jours.items()},
+                        hauteur=moyenne(jours[max(jours)], 2) if jours else None,
+                        plate=plates[0], vent=vents[0])
+        besoin |= {plates[0], vents[0]}
+    def serie(c):
+        try:
+            return [(iso(m["measure_date"]), m.get("TA_30MIN_MEAN"), m.get("VW_30MIN_MAX"))
+                    for m in lire_json(IMIS + f"station/{c}/measurements?period_in_days=3")]
+        except Exception as e:
+            print("mesures", c, ":", e, file=sys.stderr)
+            return []
+    with concurrent.futures.ThreadPoolExecutor(4) as ex:
+        series = dict(zip(sorted(besoin), ex.map(serie, sorted(besoin))))
+    for cle, m in out.items():
+        dz = (stations[m["plate"]]["elevation"] - secteurs[cle]["alt"]) * 0.0065
+        m["temp"] = [(t, ta + dz) for t, ta, _ in series[m["plate"]] if ta is not None]
+        m["rafales"] = [(t, v * 3.6) for t, _, v in series[m["vent"]] if v is not None]
+    return out
+
+
+def dans(pt, geom):
+    x, y = pt
+    polys = geom["coordinates"] if geom["type"] == "MultiPolygon" else [geom["coordinates"]]
+    for poly in polys:
+        dedans = False
+        for anneau in poly:
+            for (x1, y1, *_), (x2, y2, *_) in zip(anneau, anneau[1:] + anneau[:1]):
+                if (y1 > y) != (y2 > y) and x < (x2 - x1) * (y - y1) / (y2 - y1) + x1:
+                    dedans = not dedans
+        if dedans:
+            return True
+    return False
+
+
+def charger_bulletin(secteurs):
+    feats = lire_json(BULLETIN)["features"]
+    out = {}
+    for cle, s in secteurs.items():
+        f = next((f for f in feats if f.get("geometry") and dans((s["lon"], s["lat"]), f["geometry"])), None)
+        if not f:
+            out[cle] = None
+            continue
+        out[cle] = lire_danger(f["properties"])
+    return out
+
+
+def lire_danger(b):
+    notes = [n for n in b.get("dangerRatings", []) if n.get("mainValue") in DEGRES]
+    pire = max(notes, key=lambda n: DEGRES[n["mainValue"]], default=None)
+    sub = ""
+    if pire:
+        sub = (pire.get("customData", {}).get("CH", {}) or {}).get("subdivision", "")
+    probl = []
+    for p in b.get("avalancheProblems", []):
+        z = p.get("elevation") or {}
+        probl.append(dict(type=PROBLEMES.get(p["problemType"], p["problemType"]), orient=p.get("aspects", []),
+                          min=z.get("lowerBound"), max=z.get("upperBound")))
+    return dict(degre=DEGRES[pire["mainValue"]] if pire else None, nuance={"plus": "+", "minus": "-", "neutral": "="}.get(sub, ""),
+                problemes=probl, publie=b.get("publicationTime"), debut=b["validTime"]["startTime"],
+                fin=b["validTime"]["endTime"], region=(b.get("regions") or [{}])[0].get("name", ""))
+
+
+def cfg_magic():
+    with open(os.path.join(ICI, "stations.json"), encoding="utf8") as f:
+        return {cle_nom(s["magic"]) for s in json.load(f)["stations"]}
+
+
+def charger_ouvertures():
+    with ouvrir(MAGIC) as r:
+        page = r.read().decode("utf8", "replace")
+    out = {}
+    for bloc in re.findall(r'<a href="/fr/stations/[^"]+" class="group grid.*?</a>', page, re.S):
+        nom = html.unescape(re.search(r'aria-label="([^"]*)"', bloc)[1])
+        etat = re.search(r'opening-state[^>]*>\s*([^<]+?)\s*<', bloc)
+        titre = re.search(r"<title>\s*(.*?)\s*</title>", bloc, re.S)
+        ratios = re.findall(r'text-(?:success|danger|warning)[^>]*>\s*([\d.,]+)\s*/\s*([\d.,]+)', bloc)
+        dates = re.findall(r"\d\d\.\d\d\.\d{4}", bloc)
+        num = lambda v: float(v.replace(",", "."))
+        pietons = bool(titre and "piéton" in html.unescape(titre[1]).lower())
+        out[cle_nom(nom)] = dict(ouvert=bool(etat and etat[1].lower().startswith("ouvert")) and not pietons,
+                        texte=html.unescape(titre[1]) if titre else (etat[1] if etat else "inconnu"),
+                        inst=[num(v) for v in ratios[0]] if ratios else None,
+                        pistes=[num(v) for v in ratios[1]] if len(ratios) > 1 else None,
+                        saison=dates[:2] if len(dates) >= 2 else None)
+    for s in cfg_magic():
+        if s not in out:
+            print("magicpass.ch : nom introuvable", s, file=sys.stderr)
+    if len(out) < 40:
+        raise RuntimeError("magicpass.ch : page non reconnue")
+    return out
+
+
+# ---------- score ----------
+def fusion_horaire(s, point, prev, mes, maintenant):
+    """Série horaire du secteur : mesures pour le passé, prévision ensuite."""
+    dz = (point["alt"] - s["alt"]) * 0.0065
+    # Fourchette (quantiles 10 et 90 %) donnée par jour local, répartie sur les heures.
+    parjour = {heure_ch(t).date(): h for t, h in prev.items() if "jour90" in h}
+    out = {}
+    for t, h in prev.items():
+        if "temp" not in h or "pluie" not in h:
+            continue
+        temp = h["temp"] + dz
+        r = cm_par_mm(temp)
+        q = parjour.get(heure_ch(t).date(), {})
+        m = q.get("jour50", 0)
+        petit = h["pluie"] * min(1, q.get("jour10", m) / m) if m > 0.2 else 0
+        grand = h["pluie"] * max(1, q.get("jour90", m) / m) if m > 0.2 else q.get("jour90", 0) / 24
+        out[t] = dict(temp=temp, neige=h["pluie"] * r, bas10=petit * r, haut90=max(grand, h["pluie"]) * r, pluie=h["pluie"] if temp > 1 else 0,
+                      rafale=h.get("rafale", 0), soleil=h.get("soleil", 0) / 60, bas=h.get("bas"), zero=h.get("zero"))
+    # Passé : température et vent mesurés, moyennes sur l'heure.
+    vus = collections.defaultdict(lambda: [[], []])
+    for i, serie in enumerate((mes["temp"], mes["rafales"])):
+        for t, v in serie:
+            if t <= maintenant:
+                vus[t.replace(minute=0, second=0, microsecond=0)][i].append(v)
+    for t, (ts, vs) in vus.items():
+        h = out.setdefault(t, dict(temp=None, neige=0, bas10=0, haut90=0, pluie=0, rafale=0, soleil=0, bas=None, zero=None))
+        if ts:
+            h["temp"] = sum(ts) / len(ts)
+        if vs:
+            h["rafale"] = max(vs)
+    return {t: h for t, h in sorted(out.items()) if h["temp"] is not None}
+
+
+def evaluer(s, serie, mes, jour, maintenant):
+    """Score de poudreuse (0 à 100) d'un secteur pour un jour donné."""
+    base = dt.datetime.combine(jour, dt.time(9), tzinfo=heure_ch(dt.datetime.combine(jour, dt.time(9), tzinfo=UTC)).tzinfo)
+    matin = base.astimezone(UTC)
+    # Neige tombée par tranche de 24 h avant 9 h : mesure SLF si elle existe, sinon prévision.
+    mesure_max = max(mes["neige"], default="")
+    tranches, basse, haute = [], 0, 0
+    for k in range(3):
+        d = (jour - dt.timedelta(days=k)).isoformat()
+        fin = matin - dt.timedelta(hours=24 * k)
+        if d <= mesure_max:
+            v = b = h = mes["neige"].get(d) or 0.0
+        else:
+            hs = [x for t, x in serie.items() if fin - dt.timedelta(hours=24) < t <= fin]
+            v, b, h = (sum(x[c] for x in hs) for c in ("neige", "bas10", "haut90"))
+        tranches.append(v)
+        basse, haute = basse + b, haute + h
+    fraiche = tranches[0] + 0.85 * tranches[1] + 0.6 * tranches[2]
+    # Période d'observation : depuis la dernière chute notable.
+    age = next((k for k, v in enumerate(tranches) if v >= 3), 2)
+    debut = matin - dt.timedelta(hours=24 * (age + 1))
+    midi = matin + dt.timedelta(hours=3)
+    depuis = {t: h for t, h in serie.items() if debut < t <= midi}
+    chute = [h for h in depuis.values() if h["neige"] > 0.1]
+    froid = [h["temp"] for h in (chute or depuis.values())]
+    tmoy = sum(froid) / len(froid) if froid else 0
+    tendance = 0
+    if len(froid) >= 6:
+        n = len(froid) // 2
+        tendance = sum(froid[n:]) / (len(froid) - n) - sum(froid[:n]) / n
+    raf = sorted((h["rafale"] for h in depuis.values()), reverse=True)
+    raf = raf[min(3, len(raf) - 1)] if raf else 0  # 4e plus forte heure : ignore un pic isolé
+    degel = sum(1 for h in depuis.values() if h["temp"] > 0.5)
+    pluie = sum(h["pluie"] for h in depuis.values())
+    # Meilleure orientation parmi celles qui existent vraiment dans le secteur.
+    def abime(a):
+        return sum(h["soleil"] * ensoleillement(a, heure_ch(t).hour + 0.5, jour=jour.timetuple().tm_yday)
+                   * borne((h["temp"] + 8) / 8, 0.15, 1.3) for t, h in depuis.items())
+    presentes = [a for a, p in s["orient"].items() if p >= 10] or [max(s["orient"], key=s["orient"].get)]
+    soleil = {a: abime(a) for a in presentes}
+    mini = min(soleil.values())
+    conseil = [a for a in presentes if soleil[a] <= mini + 0.3]
+    ski = [h for t, h in serie.items() if matin < t <= matin + dt.timedelta(hours=7)]
+    vis = sum(h["soleil"] for h in ski) / len(ski) if ski else 0
+    neige_ski = sum(h["neige"] for h in ski)
+    # Meilleur créneau de 3 h : lumière, puis froid.
+    creneaux = []
+    for h0 in range(9, 14):
+        hs = [h for t, h in serie.items() if matin + dt.timedelta(hours=h0 - 9) < t <= matin + dt.timedelta(hours=h0 - 6)]
+        if hs:
+            creneaux.append((sum(h["soleil"] for h in hs) - 0.35 * max(0, max(h["temp"] for h in hs) + 1)
+                             - h0 * 0.12 - max(h["rafale"] for h in hs) / 60, h0))
+    h0 = max(creneaux)[1] if creneaux else 9
+    hs = mes["hauteur"]
+    reste = borne(fraiche / 20)  # sans neige fraîche, le froid et le soleil ne font pas de poudreuse
+    calme = borne((85 - raf) / 50)
+    garde = borne(1 - mini / 5 - degel / 10 - pluie / 4)
+    pts = {
+        # Une grosse chute soufflée ou dégelée ne vaut plus que la moitié de ses points.
+        "neige": 35 * borne(fraiche / 35) * (0.5 + 0.5 * min(calme, garde)),
+        "vent": 20 * calme * reste,
+        "froid": 15 * borne((-tmoy + 0.5) / 7 - 0.06 * tendance) * reste,
+        "conservation": 15 * garde * reste,
+        "visibilite": 10 * borne(vis / 0.6) * reste,
+        "fond": 5 * borne(((hs if hs is not None else 50) - 30) / 70) * reste,
+    }
+    ech = (jour - heure_ch(maintenant).date()).days
+    ecart = haute - basse
+    conf = "bonne" if ech <= 1 and ecart < 15 else "moyenne" if ech <= 3 and ecart < 35 else "faible"
+    r = lambda x: round(x, 1)
+    return dict(score=round(sum(pts.values())), points={k: r(v) for k, v in pts.items()}, fraiche24=r(tranches[0]),
+                fraiche72=r(sum(tranches)), basse=round(basse), haute=round(haute), temp=round(tmoy), rafale=round(raf),
+                degel=degel, pluie=r(pluie), soleil=round(100 * vis), neige_journee=r(neige_ski), orient=conseil,
+                creneau=f"{h0} h à {h0 + 3} h", confiance=conf)
+
+
+def danger_du_jour(b, jour):
+    """Le bulletin couvre-t-il la journée de ski ? Sinon il reste indiqué comme « dernier connu »."""
+    if not b:
+        return None
+    ref = [dt.datetime.combine(jour, dt.time(h), tzinfo=UTC) for h in (9, 14)]
+    return iso(b["debut"]) <= ref[1] and iso(b["fin"]) >= ref[0] + dt.timedelta(hours=2)
+
+
+def principal():
+    maintenant = dt.datetime.now(UTC)
+    with open(os.path.join(ICI, "stations.json"), encoding="utf8") as f:
+        cfg = json.load(f)
+    secteurs = {f'{s["id"]}/{i}': x for s in cfg["stations"] for i, x in enumerate(s["secteurs"])}
+    points = charger_points()
+    pt = {c: choisir_point(s, points) for c, s in secteurs.items()}
+    run, prev = charger_previsions({p["id"] for p in pt.values()})
+    mesures = charger_mesures(secteurs)
+    avertissements = []
+    try:
+        dangers = charger_bulletin(secteurs)
+    except Exception as e:
+        dangers = {}
+        avertissements.append("Bulletin d'avalanche indisponible. Consulte-le sur slf.ch avant toute sortie.")
+        print("bulletin :", e, file=sys.stderr)
+    try:
+        ouvertures = charger_ouvertures()
+    except Exception as e:
+        ouvertures = {}
+        avertissements.append("Ouverture des stations indisponible. Vérifie sur magicpass.ch.")
+        print("ouvertures :", e, file=sys.stderr)
+    local = heure_ch(maintenant)
+    premier = local.date() + dt.timedelta(days=1 if local.hour >= 13 else 0)
+    jours = [premier + dt.timedelta(days=k) for k in range(JOURS)]
+    out = []
+    for s in cfg["stations"]:
+        o = ouvertures.get(cle_nom(s["magic"]))
+        st = {k: s[k] for k in ("id", "nom", "region", "favori", "village", "arret", "voiture", "train", "lat", "lon")}
+        st["ouverture"], st["secteurs"] = o, []
+        for i, x in enumerate(s["secteurs"]):
+            c = f'{s["id"]}/{i}'
+            serie = fusion_horaire(x, pt[c], prev[pt[c]["id"]], mesures[c], maintenant)
+            d = dangers.get(c)
+            st["secteurs"].append(dict(
+                nom=x["nom"], alt=x["alt"], bas=x["bas"], e=x["e"], n=x["n"], orient=x["orient"], danger=d,
+                point=f'{pt[c]["nom"]} ({pt[c]["alt"]:.0f} m)', mesures=mesures[c]["stations"],
+                distance=mesures[c]["distance"], hauteur=mesures[c]["hauteur"],
+                jours=[dict(evaluer(x, serie, mesures[c], j, maintenant), danger_valable=danger_du_jour(d, j)) for j in jours]))
+        out.append(st)
+    donnees = dict(genere=maintenant.isoformat(), prevision=run.isoformat(), jours=[j.isoformat() for j in jours],
+                   departs=cfg["departs"], avertissements=avertissements, stations=out)
+    os.makedirs(os.path.join(ICI, "site"), exist_ok=True)
+    texte = json.dumps(donnees, ensure_ascii=False, separators=(",", ":"))
+    with open(os.path.join(ICI, "site", "donnees.json"), "w", encoding="utf8") as f:
+        f.write(texte)
+    with open(os.path.join(ICI, "modele.html"), encoding="utf8") as f:
+        page = f.read()
+    with open(os.path.join(ICI, "site", "index.html"), "w", encoding="utf8") as f:
+        f.write(page.replace("/*DONNEES*/null", texte.replace("<", "\\u003c")))
+    return donnees
+
+
+if __name__ == "__main__":
+    d = principal()
+    for i, j in enumerate(d["jours"]):
+        top = sorted(((x["jours"][i]["score"], s["nom"], x["nom"], x["jours"][i]["fraiche72"], (x["danger"] or {}).get("degre"))
+                      for s in d["stations"] for x in s["secteurs"]), key=lambda t: -t[0])[:3]
+        print(j, " | ".join(f"{a} {b}, {c} ({f} cm sur 72 h, danger {g})" for a, b, c, f, g in top))
+    print("Page créée : site/index.html")
