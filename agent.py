@@ -31,9 +31,10 @@ POINTS = ("https://data.geo.admin.ch/ch.meteoschweiz.ogd-local-forecasting/"
 IMIS = "https://measurement-api.slf.ch/public/api/imis/"
 BULLETIN = "https://aws.slf.ch/api/bulletin/caaml/fr/geojson"
 MAGIC = "https://www.magicpass.ch/fr/stations/opening"
-PARAMS = {"rre150h0": "pluie", "rka150p0": "jour50", "rreq10p0": "jour10", "rreq90p0": "jour90", "tre200h0": "temp",
+PARAMS = {"rre150h0": "pluie", "rka150p0": "jour50", "rreq10p0": "jour10", "rreq90p0": "jour90", "tre200h0": "temp", "treq10h0": "temp10", "treq90h0": "temp90",
           "zprfr0hs": "zero", "fu3010h1": "rafale", "sre000h0": "soleil", "nprolohs": "bas"}
 JOURS = 6
+SEUILS = (5, 10, 20, 30)  # cm de neige en un jour, pour les probabilités
 AZIMUT = dict(N=0, NE=45, E=90, SE=135, S=180, SW=225, W=270, NW=315)
 DEGRES = {"low": 1, "moderate": 2, "considerable": 3, "high": 4, "very_high": 5}
 PROBLEMES = {"new_snow": "neige fraîche", "wind_slab": "neige soufflée", "persistent_weak_layers": "neige ancienne",
@@ -109,6 +110,76 @@ def ensoleillement(aspect, heure, pente=30, lat=46.3, jour=1):
     az = math.acos(ca) if ha < 0 else 2 * math.pi - math.acos(ca)
     p = math.radians(pente)
     return max(0.0, sh * math.cos(p) + ch * math.sin(p) * math.cos(az - math.radians(AZIMUT[aspect])))
+
+
+def quantile(q, bas, milieu, haut):
+    """Pluie journalière au rang q (0 à 1), tracée entre les valeurs 10 %, centrale et 90 % de MétéoSuisse."""
+    bas, haut = min(bas, milieu), max(haut, milieu)
+    reperes = [(0, max(0.0, bas - (milieu - bas) * 0.5)), (0.1, bas), (0.5, milieu), (0.9, haut),
+               (1, haut + (haut - milieu) * 0.7)]
+    for (q1, v1), (q2, v2) in zip(reperes, reperes[1:]):
+        if q <= q2:
+            return v1 + (v2 - v1) * (q - q1) / (q2 - q1)
+    return reperes[-1][1]
+
+
+def probabilites(s, point, prev, jour):
+    """Chances d'atteindre chaque seuil de neige fraîche entre 0 h et 24 h ce jour-là.
+
+    200 scénarios : 40 quantités de précipitations fois 5 températures, tirées des fourchettes officielles.
+    """
+    dz = (point["alt"] - s["alt"]) * 0.0065
+    heures = [h for t, h in prev.items() if heure_ch(t).date() == jour and "temp" in h and "pluie" in h]
+    q = next((h for t, h in prev.items() if heure_ch(t).date() == jour and "jour90" in h and "jour50" in h), None)
+    if len(heures) < 20 or q is None:
+        return None
+    total = sum(h["pluie"] for h in heures)
+    cm = []
+    for z in (-1.28, -0.52, 0, 0.52, 1.28):
+        ratio = 0
+        for h in heures:
+            ecart = max(0, h.get("temp90", h["temp"]) - h.get("temp10", h["temp"])) / 2.56
+            ratio += (h["pluie"] / total if total > 0 else 1 / len(heures)) * cm_par_mm(h["temp"] + dz + z * ecart)
+        cm += [ratio * quantile((k + 0.5) / 40, q.get("jour10", 0), q["jour50"], q["jour90"]) for k in range(40)]
+    cm.sort()
+    n = len(cm)
+    return dict(p=[round(100 * sum(v >= x for v in cm) / n) for x in SEUILS],
+                q=[round(cm[int(n * r)], 1) for r in (0.1, 0.5, 0.9)])
+
+
+# ---------- historique ----------
+def charger_historique():
+    """Historique des prévisions : repris de la page déjà publiée, ou du dernier lancement local."""
+    depot = os.environ.get("GITHUB_REPOSITORY")
+    try:
+        if depot:
+            qui, nom = depot.split("/")
+            h = lire_json(f"https://{qui.lower()}.github.io/{nom}/historique.json")
+        else:
+            with open(os.path.join(ICI, "site", "historique.json"), encoding="utf8") as f:
+                h = json.load(f)
+        if isinstance(h.get("runs"), list) and isinstance(h.get("secteurs"), dict):
+            return h
+    except Exception as e:
+        print("historique : nouveau départ,", e, file=sys.stderr)
+    return dict(runs=[], secteurs={})
+
+
+def completer_historique(h, run, proba, aujourdhui):
+    """Ajoute la prévision actuelle et oublie les jours passés."""
+    if run not in h["runs"]:
+        h["runs"].append(run)
+        i = len(h["runs"]) - 1
+        for cle, jours in proba.items():
+            for j, p in jours.items():
+                if p:
+                    h["secteurs"].setdefault(cle, {}).setdefault(j, []).append([i] + p["q"])
+    for cle in list(h["secteurs"]):
+        h["secteurs"][cle] = {j: v for j, v in h["secteurs"][cle].items() if j >= aujourdhui}
+    utiles = sorted({p[0] for s in h["secteurs"].values() for v in s.values() for p in v})
+    neuf = {a: b for b, a in enumerate(utiles)}
+    return dict(runs=[h["runs"][i] for i in utiles],
+                secteurs={c: {j: [[neuf[p[0]]] + p[1:] for p in v] for j, v in s.items()} for c, s in h["secteurs"].items()})
 
 
 # ---------- collecte ----------
@@ -425,6 +496,8 @@ def principal():
     local = heure_ch(maintenant)
     premier = local.date() + dt.timedelta(days=1 if local.hour >= 13 else 0)
     jours = [premier + dt.timedelta(days=k) for k in range(JOURS)]
+    proba = {c: {j.isoformat(): probabilites(s, pt[c], prev[pt[c]["id"]], j) for j in jours} for c, s in secteurs.items()}
+    histo = completer_historique(charger_historique(), run.isoformat(), proba, local.date().isoformat())
     out = []
     for s in cfg["stations"]:
         o = ouvertures.get(cle_nom(s["magic"]))
@@ -438,14 +511,18 @@ def principal():
                 nom=x["nom"], alt=x["alt"], bas=x["bas"], e=x["e"], n=x["n"], orient=x["orient"], danger=d,
                 point=f'{pt[c]["nom"]} ({pt[c]["alt"]:.0f} m)', mesures=mesures[c]["stations"],
                 distance=mesures[c]["distance"], hauteur=mesures[c]["hauteur"],
-                jours=[dict(evaluer(x, serie, mesures[c], j, maintenant), danger_valable=danger_du_jour(d, j)) for j in jours]))
+                jours=[dict(evaluer(x, serie, mesures[c], j, maintenant), danger_valable=danger_du_jour(d, j),
+                                 proba=proba[c][j.isoformat()]) for j in jours]))
         out.append(st)
     donnees = dict(genere=maintenant.isoformat(), prevision=run.isoformat(), jours=[j.isoformat() for j in jours],
-                   departs=cfg["departs"], avertissements=avertissements, stations=out)
+                   departs=cfg["departs"], avertissements=avertissements, stations=out,
+                   seuils=SEUILS, historique=histo)
     os.makedirs(os.path.join(ICI, "site"), exist_ok=True)
     texte = json.dumps(donnees, ensure_ascii=False, separators=(",", ":"))
     with open(os.path.join(ICI, "site", "donnees.json"), "w", encoding="utf8") as f:
         f.write(texte)
+    with open(os.path.join(ICI, "site", "historique.json"), "w", encoding="utf8") as f:
+        json.dump(histo, f, separators=(",", ":"))
     with open(os.path.join(ICI, "modele.html"), encoding="utf8") as f:
         page = f.read()
     with open(os.path.join(ICI, "site", "index.html"), "w", encoding="utf8") as f:
