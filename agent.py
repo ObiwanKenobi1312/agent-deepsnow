@@ -29,11 +29,13 @@ STAC = "https://data.geo.admin.ch/api/stac/v1/collections/ch.meteoschweiz.ogd-lo
 POINTS = ("https://data.geo.admin.ch/ch.meteoschweiz.ogd-local-forecasting/"
           "ogd-local-forecasting_meta_point.csv")
 IMIS = "https://measurement-api.slf.ch/public/api/imis/"
+VALLEE = "https://measurement-api.slf.ch/public/api/study-plot/"  # mesures à la main, souvent près des villages
 BULLETIN = "https://aws.slf.ch/api/bulletin/caaml/fr/geojson"
 MAGIC = "https://www.magicpass.ch/fr/stations/opening"
 PARAMS = {"rre150h0": "pluie", "rka150p0": "jour50", "rreq10p0": "jour10", "rreq90p0": "jour90", "tre200h0": "temp", "treq10h0": "temp10", "treq90h0": "temp90",
-          "zprfr0hs": "zero", "fu3010h1": "rafale", "sre000h0": "soleil", "nprolohs": "bas"}
+          "zprfr0hs": "zero", "fu3010h1": "rafale", "sre000h0": "soleil", "nprolohs": "bas", "npromths": "moyens"}
 JOURS = 6
+POIDS = dict(neige=45, qualite=35, visibilite=20)  # total 100, ensuite freiné par le fond de neige
 SEUILS = (5, 10, 20, 30)  # cm de neige en un jour, pour les probabilités
 AZIMUT = dict(N=0, NE=45, E=90, SE=135, S=180, SW=225, W=270, NW=315)
 DEGRES = {"low": 1, "moderate": 2, "considerable": 3, "high": 4, "very_high": 5}
@@ -96,6 +98,19 @@ def cm_par_mm(t):
     if t >= 0:
         return 0.7 * (1.5 - t) / 1.5
     return min(1.5, 0.7 + 0.07 * -t)
+
+
+def visibilite(soleil, bas, moyens, precip):
+    """Visibilité estimée sur les pistes hautes, de 0 (jour blanc) à 1 (grand beau), pour une heure.
+
+    Le soleil seul ne suffit pas : sous un voile de nuages élevés, on voit encore le relief.
+    """
+    if precip >= 0.3:
+        return min(0.15 + 0.5 * soleil, 0.4)
+    v = 0.55 + 0.45 * soleil
+    if soleil < 0.3:  # sans soleil, les nuages bas et moyens touchent souvent les sommets
+        v -= 0.4 * max(bas or 0, 0.6 * (moyens or 0))
+    return borne(v)
 
 
 def ensoleillement(aspect, heure, pente=30, lat=46.3, jour=1):
@@ -245,6 +260,19 @@ def charger_mesures(secteurs):
     neige = collections.defaultdict(dict)
     for m in lire_json(IMIS + "daily-snow?period_in_days=7"):
         neige[m["station_code"]][m["measure_date"][:10]] = m
+    # Hauteur de neige au sol : réseau automatique (en altitude) et relevés manuels (près des villages).
+    sols = [(stations[c], max(m.items())[1].get("HS")) for c, m in neige.items() if c in stations and stations[c]["type"] == "SNOW_FLAT"]
+    try:
+        vallee = {s["code"]: s for s in lire_json(VALLEE + "stations")}
+        sols += [(vallee[m["station_code"]], m.get("HS")) for m in lire_json(VALLEE + "measurements") if m["station_code"] in vallee]
+    except Exception as e:
+        print("relevés de vallée :", e, file=sys.stderr)
+    sols = [(st, h) for st, h in sols if h is not None]
+    def sol(s, alt):
+        """Hauteur de neige estimée à une altitude, avec les trois mesures les plus comparables (à moins de 25 km et 400 m)."""
+        l = sorted((km(s["lat"], s["lon"], st["lat"], st["lon"]) + abs(st["elevation"] - alt) / 25, st["code"], h) for st, h in sols
+                   if km(s["lat"], s["lon"], st["lat"], st["lon"]) < 25 and abs(st["elevation"] - alt) < 400)[:3]
+        return round(sum(h / (3 + d) for d, _, h in l) / sum(1 / (3 + d) for d, _, h in l)) if l else None
     out, besoin = {}, set()
     for cle, s in secteurs.items():
         def poids(code):
@@ -264,7 +292,11 @@ def charger_mesures(secteurs):
                         distance=round(min(km(s["lat"], s["lon"], stations[c]["lat"], stations[c]["lon"]) for c in plates)),
                         neige={j: moyenne(l, 1) for j, l in jours.items()},
                         hauteur=moyenne(jours[max(jours)], 2) if jours else None,
-                        plate=plates[0], vent=vents[0])
+                        hauteur_bas=sol(s, s["bas"]), plate=plates[0], vent=vents[0])
+        recente = sum(v or 0 for j, v in sorted(out[cle]["neige"].items())[-3:])
+        haut = sol(s, s["alt"])  # à l'altitude du secteur ; sinon la mesure automatique la plus proche
+        h = out[cle]["hauteur"] = out[cle]["hauteur"] if haut is None else haut
+        out[cle]["fond"] = None if h is None else round(max(0, h - recente))  # neige tassée sous la fraîche
         besoin |= {plates[0], vents[0]}
     def serie(c):
         try:
@@ -371,7 +403,8 @@ def fusion_horaire(s, point, prev, mes, maintenant):
         petit = h["pluie"] * min(1, q.get("jour10", m) / m) if m > 0.2 else 0
         grand = h["pluie"] * max(1, q.get("jour90", m) / m) if m > 0.2 else q.get("jour90", 0) / 24
         out[t] = dict(temp=temp, neige=h["pluie"] * r, bas10=petit * r, haut90=max(grand, h["pluie"]) * r, pluie=h["pluie"] if temp > 1 else 0,
-                      rafale=h.get("rafale", 0), soleil=h.get("soleil", 0) / 60, bas=h.get("bas"), zero=h.get("zero"))
+                      rafale=h.get("rafale", 0), soleil=h.get("soleil", 0) / 60,
+                      vis=visibilite(h.get("soleil", 0) / 60, h.get("bas"), h.get("moyens"), h["pluie"]))
     # Passé : température et vent mesurés, moyennes sur l'heure.
     vus = collections.defaultdict(lambda: [[], []])
     for i, serie in enumerate((mes["temp"], mes["rafales"])):
@@ -379,7 +412,7 @@ def fusion_horaire(s, point, prev, mes, maintenant):
             if t <= maintenant:
                 vus[t.replace(minute=0, second=0, microsecond=0)][i].append(v)
     for t, (ts, vs) in vus.items():
-        h = out.setdefault(t, dict(temp=None, neige=0, bas10=0, haut90=0, pluie=0, rafale=0, soleil=0, bas=None, zero=None))
+        h = out.setdefault(t, dict(temp=None, neige=0, bas10=0, haut90=0, pluie=0, rafale=0, soleil=0, vis=None))
         if ts:
             h["temp"] = sum(ts) / len(ts)
         if vs:
@@ -430,34 +463,37 @@ def evaluer(s, serie, mes, jour, maintenant):
     mini = min(soleil.values())
     conseil = [a for a in presentes if soleil[a] <= mini + 0.3]
     ski = [h for t, h in serie.items() if matin < t <= matin + dt.timedelta(hours=7)]
-    vis = sum(h["soleil"] for h in ski) / len(ski) if ski else 0
+    vues = [h["vis"] for h in ski if h["vis"] is not None]
+    vis = sum(vues) / len(vues) if vues else 0.5
     neige_ski = sum(h["neige"] for h in ski)
     # Meilleur créneau de 3 h : lumière, puis froid.
     creneaux = []
     for h0 in range(9, 14):
         hs = [h for t, h in serie.items() if matin + dt.timedelta(hours=h0 - 9) < t <= matin + dt.timedelta(hours=h0 - 6)]
         if hs:
-            creneaux.append((sum(h["soleil"] for h in hs) - 0.35 * max(0, max(h["temp"] for h in hs) + 1)
+            creneaux.append((sum(h["vis"] or 0 for h in hs) - 0.35 * max(0, max(h["temp"] for h in hs) + 1)
                              - h0 * 0.12 - max(h["rafale"] for h in hs) / 60, h0))
     h0 = max(creneaux)[1] if creneaux else 9
-    hs = mes["hauteur"]
-    reste = borne(fraiche / 20)  # sans neige fraîche, le froid et le soleil ne font pas de poudreuse
+    reste = borne(fraiche / 20)  # sans neige fraîche, le froid et la vue ne font pas de poudreuse
     calme = borne((85 - raf) / 50)
     garde = borne(1 - mini / 5 - degel / 10 - pluie / 4)
-    pts = {
+    froide = borne((-tmoy + 0.5) / 7 - 0.06 * tendance)
+    fond = mes["fond"]
+    notes = {
         # Une grosse chute soufflée ou dégelée ne vaut plus que la moitié de ses points.
-        "neige": 35 * borne(fraiche / 35) * (0.5 + 0.5 * min(calme, garde)),
-        "vent": 20 * calme * reste,
-        "froid": 15 * borne((-tmoy + 0.5) / 7 - 0.06 * tendance) * reste,
-        "conservation": 15 * garde * reste,
-        "visibilite": 10 * borne(vis / 0.6) * reste,
-        "fond": 5 * borne(((hs if hs is not None else 50) - 30) / 70) * reste,
+        "neige": borne(fraiche / 35) * (0.5 + 0.5 * min(calme, garde)),
+        "qualite": 0.4 * calme + 0.3 * froide + 0.3 * garde,
+        "visibilite": vis,
+        "fond": 0.7 if fond is None else borne(fond / 100),
     }
+    # Le fond n'ajoute pas de points : il freine tout le reste s'il est trop mince pour couvrir les cailloux.
+    frein = 0.2 + 0.8 * borne((100 * notes["fond"] - 20) / 80)
+    score = (POIDS["neige"] * notes["neige"] + (POIDS["qualite"] * notes["qualite"] + POIDS["visibilite"] * vis) * reste) * frein
     ech = (jour - heure_ch(maintenant).date()).days
     ecart = haute - basse
     conf = "bonne" if ech <= 1 and ecart < 15 else "moyenne" if ech <= 3 and ecart < 35 else "faible"
     r = lambda x: round(x, 1)
-    return dict(score=round(sum(pts.values())), points={k: r(v) for k, v in pts.items()}, fraiche24=r(tranches[0]),
+    return dict(score=round(score), notes={k: r(10 * v) for k, v in notes.items()}, frein=round(frein, 2), fraiche24=r(tranches[0]),
                 fraiche72=r(sum(tranches)), basse=round(basse), haute=round(haute), temp=round(tmoy), rafale=round(raf),
                 degel=degel, pluie=r(pluie), soleil=round(100 * vis), neige_journee=r(neige_ski), orient=conseil,
                 creneau=f"{h0} h à {h0 + 3} h", confiance=conf)
@@ -510,7 +546,7 @@ def principal():
             st["secteurs"].append(dict(
                 nom=x["nom"], alt=x["alt"], bas=x["bas"], lat=x["lat"], lon=x["lon"], e=x["e"], n=x["n"], orient=x["orient"], danger=d,
                 point=f'{pt[c]["nom"]} ({pt[c]["alt"]:.0f} m)', mesures=mesures[c]["stations"],
-                distance=mesures[c]["distance"], hauteur=mesures[c]["hauteur"],
+                distance=mesures[c]["distance"], hauteur=mesures[c]["hauteur"], fond=mesures[c]["fond"], fond_bas=mesures[c]["hauteur_bas"],
                 jours=[dict(evaluer(x, serie, mesures[c], j, maintenant), danger_valable=danger_du_jour(d, j),
                                  proba=proba[c][j.isoformat()]) for j in jours]))
         out.append(st)
