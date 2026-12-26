@@ -36,7 +36,8 @@ MAGIC = "https://www.magicpass.ch/fr/stations/opening"
 PARAMS = {"rre150h0": "pluie", "rka150p0": "jour50", "rreq10p0": "jour10", "rreq90p0": "jour90", "tre200h0": "temp", "treq10h0": "temp10", "treq90h0": "temp90",
           "zprfr0hs": "zero", "fu3010h1": "rafale", "sre000h0": "soleil", "nprolohs": "bas", "npromths": "moyens"}
 JOURS = 6
-POIDS = dict(neige=40, vent=15, froid=10, conservation=10, visibilite=15, fond=10)  # total 100
+NOTES = dict(vent=15, froid=10, conservation=10, visibilite=15, fond=10)  # note maximale de chaque condition
+PART = dict(vent=15, visibilite=15, froid=10, conservation=10, fond=20)  # part du score retirée au pire, en %
 SEUILS = (5, 10, 20, 30)  # cm de neige en un jour, pour les probabilités
 AZIMUT = dict(N=0, NE=45, E=90, SE=135, S=180, SW=225, W=270, NW=315)
 DEGRES = {"low": 1, "moderate": 2, "considerable": 3, "high": 4, "very_high": 5}
@@ -451,7 +452,6 @@ def evaluer(s, serie, mes, jour, maintenant):
             v, b, h = (sum(x[c] for x in hs) for c in ("neige", "bas10", "haut90"))
         tranches.append(v)
         basse, haute = basse + b, haute + h
-    fraiche = tranches[0] + 0.85 * tranches[1] + 0.6 * tranches[2]
     # Période d'observation : depuis la dernière chute notable.
     age = next((k for k, v in enumerate(tranches) if v >= 3), 2)
     debut = matin - dt.timedelta(hours=24 * (age + 1))
@@ -488,30 +488,22 @@ def evaluer(s, serie, mes, jour, maintenant):
             creneaux.append((sum(h["vis"] or 0 for h in hs) - 0.35 * max(0, max(h["temp"] for h in hs) + 1)
                              - h0 * 0.12 - max(h["rafale"] for h in hs) / 60, h0))
     h0 = max(creneaux)[1] if creneaux else 9
-    reste = borne(fraiche / 20)  # sans neige fraîche, le froid et la vue ne font pas de poudreuse
-    calme = borne((85 - raf) / 50)
-    garde = borne(1 - mini / 5 - degel / 10 - pluie / 4)
-    froide = borne((-tmoy + 0.5) / 7 - 0.06 * tendance)
     fond = mes["fond"]
     notes = {
-        # Une grosse chute soufflée ou dégelée ne vaut plus que la moitié de ses points.
-        "neige": borne(fraiche / 35) * (0.5 + 0.5 * min(calme, garde)),
-        "vent": calme, "froid": froide, "conservation": garde, "visibilite": vis,
+        "vent": borne((85 - raf) / 50), "froid": borne((-tmoy + 0.5) / 7 - 0.06 * tendance),
+        "conservation": borne(1 - mini / 5 - degel / 10 - pluie / 4), "visibilite": vis,
         "fond": 0.7 if fond is None else borne(fond / 100),
     }
-    pts = {k: round(POIDS[k] * v) for k, v in notes.items()}
-    # Deux retraits, affichés tels quels : sans neige fraîche les autres critères comptent peu,
-    # et un fond trop mince ne couvre pas les cailloux.
-    autres = sum(v for k, v in pts.items() if k != "neige")
-    frein = 1 if fond is None else 0.2 + 0.8 * borne((fond - 20) / 40)
-    peu = round(autres * (1 - reste))
-    mince = round((pts["neige"] + autres - peu) * (1 - frein))
-    score = pts["neige"] + autres - peu - mince
+    pts = {k: round(NOTES[k] * v) for k, v in notes.items()}
+    # La neige donne les points (2,5 par cm sur 72 h, 100 au plus), puis chaque condition en retire une part.
+    # La page refait ce calcul avec la moyenne des prévisions (fonction recalcul).
+    neige = min(100, round(2.5 * sum(tranches)))
+    score = neige - sum(round(neige * PART[k] / 100 * (1 - pts[k] / NOTES[k])) for k in PART)
     ech = (jour - heure_ch(maintenant).date()).days
     ecart = haute - basse
     conf = "bonne" if ech <= 1 and ecart < 15 else "moyenne" if ech <= 3 and ecart < 35 else "faible"
     r = lambda x: round(x, 1)
-    return dict(score=score, points=pts, peu=peu, mince=mince, fraiche24=r(tranches[0]),
+    return dict(score=score, points=pts, fraiche24=r(tranches[0]),
                 fraiche72=r(sum(tranches)), tranches=[r(v) for v in tranches], basse=round(basse), haute=round(haute), temp=round(tmoy), rafale=round(raf),
                 mesure=jour.isoformat() <= mesure_max, vis=round(vis, 2), neige_journee=r(neige_ski), orient=conseil,
                 creneau=f"{h0} h à {h0 + 3} h", confiance=conf)

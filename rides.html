@@ -28,16 +28,16 @@ input,textarea{width:100%;background:none;border:1px solid #6b6f75;padding:12px;
 .go{background:#fff;color:var(--n);font:italic 800 22px/1 var(--t);text-transform:uppercase;min-height:50px;padding:0 24px}
 #msg,#rmsg{color:#fff;min-height:1.5em}
 dialog{background:#fff;color:var(--n);border:0;border-top:4px solid var(--r);max-width:420px;width:calc(100% - 32px);padding:24px}dialog::backdrop{background:rgba(0,0,0,.7)}
-dialog h2{font:italic 800 30px/1 var(--t);text-transform:uppercase;margin:0 0 12px}dialog a{color:var(--n);font-weight:600}dialog ol{padding-left:20px;margin:0 0 16px}dialog li{margin:8px 0}dialog .go{background:var(--n);color:#fff}
+dialog h2{font:italic 800 30px/1 var(--t);text-transform:uppercase;margin:0 0 12px}dialog a{color:var(--n);font-weight:600}dialog ol{padding-left:20px;margin:0 0 16px}dialog li{margin:0 0 16px}dialog ul{margin:6px 0 0;padding-left:18px}dialog ul li{margin:0 0 4px}dialog .bt{display:inline-block;margin:8px 0 6px;padding:11px 16px;background:var(--n);color:#fff;font:600 18px/1.1 var(--t);text-decoration:none}dialog .go{background:none;color:var(--n);border:1px solid var(--n);font-size:19px;min-height:44px;padding:0 18px}
 .lien{padding:0;text-decoration:underline;text-decoration-color:var(--r);text-decoration-thickness:2px;text-underline-offset:3px}
-@media(max-width:480px){.haut{padding-left:14px}.haut button{padding:0 9px}.haut b small{margin-left:7px}}
+@media(max-width:480px){.haut{padding:0 4px 0 12px;gap:0}.haut button{padding:0 8px;font-size:14px;white-space:nowrap}.haut .fl{width:38px;padding:0}.haut b{font-size:25px}.haut b small{margin-left:7px}}
 </style></head><body>
 <main id="porte" class="porte" hidden><h1>Rides</h1><p id="intro">Entre le code pour voir les vidéos.</p>
 <form id="entrer"><label>Code<input id="code" type="password" autocomplete="current-password" autocapitalize="none" spellcheck="false" required></label><button class="go">Entrer</button></form>
 <p id="msg" role="status"></p><p><a href="./">Retour à la neige</a></p></main>
 
 <main id="reglage" class="porte" hidden><h1>Réglage</h1><p>Cette page fabrique le fichier <b>rides.txt</b>. Rien n'est envoyé : tout se passe dans ton navigateur.</p>
-<form id="regler"><label>Lien de la playlist YouTube<input id="pl" inputmode="url" autocomplete="off" placeholder="https://www.youtube.com/playlist?list=..." required></label>
+<form id="regler"><label>Lien « Inviter des collaborateurs » de la playlist<input id="pl" inputmode="url" autocomplete="off" placeholder="https://www.youtube.com/playlist?list=...&amp;jct=..." required></label>
 <label>Code à partager, 12 caractères ou plus<input id="nouveau" autocomplete="off" autocapitalize="none" spellcheck="false" minlength="12" required></label>
 <button class="go">Fabriquer</button></form><p id="rmsg" role="status"></p>
 <div id="sortie" hidden style="width:100%"><label>Contenu de rides.txt<textarea id="txt" readonly></textarea></label><button class="lien" id="copier" type="button">Copier</button></div></main>
@@ -48,12 +48,12 @@ dialog h2{font:italic 800 30px/1 var(--t);text-transform:uppercase;margin:0 0 12
 <button class="fl" id="prec" type="button" aria-label="Vidéo précédente">↑</button><button class="fl" id="suiv" type="button" aria-label="Vidéo suivante">↓</button></header>
 <main id="fil"></main></div>
 
-<dialog id="aide"><h2>Ajouter une vidéo</h2><ol><li>Mets ta vidéo sur YouTube, en visibilité <b>Non répertoriée</b>.</li><li>Ajoute-la à <a id="lpl" target="_blank" rel="noopener">notre playlist</a>. Il faut y avoir été invité.</li><li>Recharge cette page.</li></ol>
+<dialog id="aide"><h2>Ajouter une vidéo</h2><ol><li id="inv" hidden><b>Rejoins notre playlist YouTube</b><br><a class="bt" id="linv" target="_blank" rel="noopener noreferrer">Accepter l'invitation</a><br>À faire une seule fois.</li><li><b>Mets ta vidéo sur YouTube</b><br><a class="bt" href="https://www.youtube.com/upload" target="_blank" rel="noopener noreferrer">Poster ma vidéo</a><br>Pendant l'envoi, YouTube te demande deux réglages. Choisis&nbsp;:<ul><li><b>Non répertoriée</b> pour la visibilité</li><li><b>Non, pas conçue pour les enfants</b> pour l'audience</li></ul></li><li><b>Ajoute-la à la playlist</b><br>Ouvre ta vidéo sur YouTube, touche <b>Enregistrer</b>, puis choisis <a id="lpl" target="_blank" rel="noopener">notre playlist</a>.</li></ol><p style="margin:0 0 18px">Recharge ensuite cette page pour voir ta vidéo.</p>
 <form method="dialog"><button class="go">Fermer</button> <button class="lien" id="sortir" type="button" style="margin-left:14px">Oublier le code ici</button></form></dialog>
 <script>
 (function(){
 var $=function(i){return document.getElementById(i)},E=new TextEncoder(),CLE="rides-playlist",TOURS=600000,joueurs={},ids=[],actif=-1,son=false,obs,verrou=0,secours=null;
-/* ---- Code : la playlist est chiffrée (PBKDF2 puis AES-GCM), le dépôt public ne montre que rides.txt. */
+/* ---- Code : la playlist et le lien d'invitation sont chiffrés (PBKDF2 puis AES-GCM), le dépôt public ne montre que rides.txt. */
 function b64(a){return btoa(String.fromCharCode.apply(0,new Uint8Array(a))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"")}
 function oct(s){return Uint8Array.from(atob(s.replace(/-/g,"+").replace(/_/g,"/")),function(c){return c.charCodeAt(0)})}
 function cle(code,sel){return crypto.subtle.importKey("raw",E.encode(code.trim().normalize("NFC")),"PBKDF2",false,["deriveKey"]).then(function(k){return crypto.subtle.deriveKey({name:"PBKDF2",hash:"SHA-256",salt:sel,iterations:TOURS},k,{name:"AES-GCM",length:256},false,["encrypt","decrypt"])})}
@@ -64,10 +64,10 @@ function garder(v){try{v?localStorage.setItem(CLE,JSON.stringify(v)):localStorag
 
 /* ---- Réglage : rides.html?reglage */
 if(/[?&]reglage/.test(location.search)){$("reglage").hidden=false;
- $("regler").onsubmit=function(e){e.preventDefault();var m=$("pl").value.trim().match(/(?:[?&]list=|^)([A-Za-z0-9_-]{13,})/);$("sortie").hidden=true;
+ $("regler").onsubmit=function(e){e.preventDefault();var l=$("pl").value.trim(),m=l.match(/(?:[?&]list=|^)([A-Za-z0-9_-]{13,})/),q=l.match(/[?&]jct=([A-Za-z0-9_-]+)/);$("sortie").hidden=true;
   if(!m){$("rmsg").textContent="Je ne trouve pas la playlist dans ce lien. Il doit contenir « list= ».";return}
   if($("nouveau").value.trim().length<12){$("rmsg").textContent="Le code doit avoir 12 caractères ou plus.";return}
-  $("rmsg").textContent="Un instant...";chiffrer($("nouveau").value,m[1]).then(function(t){$("txt").value=t;$("sortie").hidden=false;$("rmsg").textContent="C'est prêt. Garde bien ton code : il ne peut pas être retrouvé."},function(){$("rmsg").textContent="Ce navigateur ne permet pas de chiffrer."})};
+  $("rmsg").textContent="Un instant...";chiffrer($("nouveau").value,m[1]+(q?"&jct="+q[1]:"")).then(function(t){$("txt").value=t;$("sortie").hidden=false;$("rmsg").textContent="C'est prêt, "+(q?"avec":"mais sans")+" le lien d'invitation. Garde bien ton code : il ne peut pas être retrouvé."},function(){$("rmsg").textContent="Ce navigateur ne permet pas de chiffrer."})};
  $("copier").onclick=function(){var b=this;$("txt").select();(navigator.clipboard?navigator.clipboard.writeText($("txt").value):Promise.reject()).catch(function(){document.execCommand("copy")}).then(function(){b.textContent="Copié"})};return}
 
 /* ---- Entrée */
@@ -78,7 +78,8 @@ $("entrer").onsubmit=function(e){e.preventDefault();$("msg").textContent="Un ins
 
 /* ---- Vidéos : la playlist est lue par le lecteur officiel de YouTube, rien n'est posé par-dessus l'image. */
 function dire(t){$("prec").disabled=$("suiv").disabled=true;$("fil").innerHTML='<section class="v"><div class="ecran"><p></p></div></section>';$("fil").querySelector("p").textContent=t}
-function entrer(p){$("porte").hidden=true;$("salle").hidden=false;$("lpl").href="https://www.youtube.com/playlist?list="+encodeURIComponent(p);dire("Chargement des vidéos...");
+/* p : identifiant de la playlist, suivi de « &jct=clé » si une invitation a été réglée. */
+function entrer(p){var c=p.split("&jct=");p=c[0];if(c[1]){$("inv").hidden=false;$("linv").href="https://www.youtube.com/playlist?list="+encodeURIComponent(p)+"&jct="+encodeURIComponent(c[1])}$("porte").hidden=true;$("salle").hidden=false;$("lpl").href="https://www.youtube.com/playlist?list="+encodeURIComponent(p);dire("Chargement des vidéos...");
  var s=document.createElement("script"),fini=false,pret=false,err=0,memo=lire();
  function stop(m){if(!fini){fini=true;panneListe(p,m,err)}}
  /* Deux adresses officielles pour une playlist : si la première renvoie une erreur, on essaie l'autre. */
