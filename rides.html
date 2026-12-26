@@ -18,9 +18,9 @@ button{background:none;border:0;cursor:pointer;min-height:44px;padding:0 12px}
 .haut button{font-size:15px}.haut .fl{font-size:20px;width:44px;padding:0}.haut button:disabled{color:#5c6066;cursor:default}
 #son[aria-pressed=false]{color:var(--n);background:#fff;min-height:36px}
 .v{height:100vh;height:100svh;padding-top:var(--h);scroll-snap-align:start;scroll-snap-stop:always;position:relative}
-.ecran{align-content:center;height:100%;background:#000 center/contain no-repeat;display:grid;place-items:center}
+.ecran{height:100%;background:#000 center/contain no-repeat;display:grid;place-items:center}
 .ecran iframe,.ecran>div{width:100%;height:100%;border:0;display:block}
-.ecran .panne{height:auto;width:auto;display:block}.ecran p{max-width:34ch;padding:20px;text-align:center}
+.ecran .panne{height:auto;width:auto;display:block}.ecran:has(>p+p){align-content:center}.ecran p{max-width:34ch;padding:20px;text-align:center}
 .porte{min-height:100vh;min-height:100svh;display:grid;align-content:center;justify-items:start;gap:14px;max-width:440px;margin:0 auto;padding:40px 24px;scroll-snap-align:start}
 .porte h1{font-size:64px;margin:0}.porte p{margin:0;color:var(--g)}.porte form{display:grid;gap:12px;width:100%}
 label{display:grid;gap:6px;font-size:15px}
@@ -81,12 +81,20 @@ function dire(t){$("prec").disabled=$("suiv").disabled=true;$("fil").innerHTML='
 function entrer(p){$("porte").hidden=true;$("salle").hidden=false;$("lpl").href="https://www.youtube.com/playlist?list="+encodeURIComponent(p);dire("Chargement des vidéos...");
  var s=document.createElement("script"),fini=false,pret=false,err=0,memo=lire();
  function stop(m){if(!fini){fini=true;panneListe(p,m,err)}}
- window.onYouTubeIframeAPIReady=function(){var boite=$("fil").querySelector(".ecran"),d=document.createElement("div");boite.appendChild(d);boite.querySelector("p").hidden=true;
-  var j=new YT.Player(d,{width:"100%",height:"100%",playerVars:{listType:"playlist",list:p,playsinline:1,rel:0,origin:location.origin},events:{onReady:function(){pret=true;var n=0,t=setInterval(function(){if(fini)return clearInterval(t);var l=j.getPlaylist&&j.getPlaylist();
+ /* Deux adresses officielles pour une playlist : si la première renvoie une erreur, on essaie l'autre. */
+ var voies=["embed/videoseries?list=","embed?listType=playlist&list="];
+ function essai(v){var boite=$("fil").querySelector(".ecran"),f=document.createElement("iframe"),n=0,fermer=false,j,t;boite.querySelector("p").hidden=true;
+  f.allow="autoplay; encrypted-media; fullscreen; picture-in-picture";f.allowFullscreen=true;f.referrerPolicy="strict-origin-when-cross-origin";f.title="Playlist";
+  f.src="https://www.youtube.com/"+voies[v]+encodeURIComponent(p)+"&enablejsapi=1&playsinline=1&rel=0&origin="+encodeURIComponent(location.origin);boite.appendChild(f);
+  function suite(){if(fermer||fini)return;fermer=true;clearInterval(t);
+   if(v+1<voies.length){try{j.destroy()}catch(e){}f.remove();return essai(v+1)}
+   if(memo&&memo.l){fini=true;try{j.destroy()}catch(e){}return monter(memo.l)}
+   if(err)return stop();fini=true;simple(j)}
+  j=new YT.Player(f,{events:{onReady:function(){pret=true;t=setInterval(function(){if(fini||fermer)return clearInterval(t);var l=j.getPlaylist&&j.getPlaylist();
     if(l&&l.length){fini=true;clearInterval(t);memo&&garder({f:memo.f,p:memo.p,l:l});j.destroy();return monter(l)}
-    n++;if(n==8)j.cuePlaylist({listType:"playlist",list:p});if(n==20){j.mute();j.playVideo()}
-    if(n>48){clearInterval(t);if(memo&&memo.l){fini=true;j.destroy();monter(memo.l)}else if(err)stop();else{fini=true;simple(j)}}},250)},
-   onError:function(e){err=e.data;if(err==153)stop()}}})};
+    if(++n==16){j.mute();j.playVideo()}if(n>32)suite()},250)},
+   onError:function(e){err=e.data;setTimeout(suite,1500)}}})}
+ window.onYouTubeIframeAPIReady=function(){essai(0)};
  s.src="https://www.youtube.com/iframe_api";s.onerror=function(){stop("YouTube est bloqué dans ce navigateur, sans doute par un bloqueur de publicité ou une extension.")};document.head.appendChild(s);setTimeout(function(){if(!pret)stop("Le lecteur YouTube ne démarre pas dans ce navigateur. Un bloqueur de publicité ou une extension l'empêche peut-être.")},15000)}
 function panneListe(p,m,err){dire(m||(err==153?"Ce navigateur cache à YouTube l'adresse de notre page, et YouTube refuse alors la vidéo. Désactive les extensions de confidentialité pour ce site, puis recharge.":"La playlist ne répond pas"+(err?" (erreur "+err+")":"")+". Vérifie qu'elle est « Non répertoriée » et qu'elle contient au moins une vidéo."));
  var q=document.createElement("p");q.innerHTML='<a target="_blank" rel="noopener">Ouvrir la playlist sur YouTube</a>';q.firstChild.href="https://www.youtube.com/playlist?list="+encodeURIComponent(p);$("fil").querySelector(".ecran").appendChild(q)}
@@ -99,7 +107,7 @@ function activer(i){if(i==actif||i<0)return;actif=i;$("n").textContent=(i+1)+"/"
  Object.keys(joueurs).forEach(function(k){if(Math.abs(k-i)>1){try{joueurs[k].j.destroy()}catch(e){}delete joueurs[k];$("fil").children[k].firstChild.innerHTML=""}else if(k!=i&&joueurs[k].pret)joueurs[k].j.pauseVideo()});
  [i,i+1,i-1].forEach(charger);if(joueurs[i].pret)jouer(i)}
 function charger(i){if(i<0||i>=ids.length||joueurs[i])return;var d=document.createElement("div"),o=joueurs[i]={pret:false};$("fil").children[i].firstChild.appendChild(d);
- o.j=new YT.Player(d,{width:"100%",height:"100%",videoId:ids[i],playerVars:{playsinline:1,rel:0},events:{
+ o.j=new YT.Player(d,{width:"100%",height:"100%",videoId:ids[i],playerVars:{playsinline:1,rel:0,origin:location.origin},events:{
   onReady:function(){o.pret=true;if(actif==i)jouer(i)},
   onStateChange:function(e){if(e.data==0&&actif==i){o.j.seekTo(0,true);o.j.playVideo()}else if(e.data==1&&actif!=i)o.j.pauseVideo()},
   onAutoplayBlocked:function(){if(actif==i&&son){regler(false);jouer(i)}},
