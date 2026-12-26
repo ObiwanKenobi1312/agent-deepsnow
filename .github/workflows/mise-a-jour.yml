@@ -1,14 +1,21 @@
 name: Mise à jour de la page
 on:
   schedule:
+    # Heures UTC : 8 h 15, 10 h 15, 13 h 15 et 18 h 15 en hiver.
     - cron: "15 7,9,12,17 * * *"
   workflow_dispatch:
+    inputs:
+      essai:
+        description: Envoyer un mail d'essai
+        type: boolean
+        default: false
   push:
     branches: [main]
 permissions:
   contents: read
   pages: write
   id-token: write
+  issues: write
 concurrency:
   group: pages
 jobs:
@@ -21,6 +28,10 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - run: python3 agent.py
+      - run: python3 alerte.py ${{ inputs.essai && '--essai' || '' }}
+        continue-on-error: true
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
       - uses: actions/upload-pages-artifact@v5
         with:
           path: site
