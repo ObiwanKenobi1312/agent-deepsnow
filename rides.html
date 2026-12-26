@@ -18,9 +18,9 @@ button{background:none;border:0;cursor:pointer;min-height:44px;padding:0 12px}
 .haut button{font-size:15px}.haut .fl{font-size:20px;width:44px;padding:0}.haut button:disabled{color:#5c6066;cursor:default}
 #son[aria-pressed=false]{color:var(--n);background:#fff;min-height:36px}
 .v{height:100vh;height:100svh;padding-top:var(--h);scroll-snap-align:start;scroll-snap-stop:always;position:relative}
-.ecran{height:100%;background:#000 center/contain no-repeat;display:grid;place-items:center}
+.ecran{align-content:center;height:100%;background:#000 center/contain no-repeat;display:grid;place-items:center}
 .ecran iframe,.ecran>div{width:100%;height:100%;border:0;display:block}
-.ecran p{max-width:34ch;padding:20px;text-align:center}
+.ecran .panne{height:auto;width:auto;display:block}.ecran p{max-width:34ch;padding:20px;text-align:center}
 .porte{min-height:100vh;min-height:100svh;display:grid;align-content:center;justify-items:start;gap:14px;max-width:440px;margin:0 auto;padding:40px 24px;scroll-snap-align:start}
 .porte h1{font-size:64px;margin:0}.porte p{margin:0;color:var(--g)}.porte form{display:grid;gap:12px;width:100%}
 label{display:grid;gap:6px;font-size:15px}
@@ -52,7 +52,7 @@ dialog h2{font:italic 800 30px/1 var(--t);text-transform:uppercase;margin:0 0 12
 <form method="dialog"><button class="go">Fermer</button> <button class="lien" id="sortir" type="button" style="margin-left:14px">Oublier le code ici</button></form></dialog>
 <script>
 (function(){
-var $=function(i){return document.getElementById(i)},E=new TextEncoder(),CLE="rides-playlist",TOURS=600000,joueurs={},ids=[],actif=-1,son=false,obs,verrou=0;
+var $=function(i){return document.getElementById(i)},E=new TextEncoder(),CLE="rides-playlist",TOURS=600000,joueurs={},ids=[],actif=-1,son=false,obs,verrou=0,secours=null;
 /* ---- Code : la playlist est chiffrée (PBKDF2 puis AES-GCM), le dépôt public ne montre que rides.txt. */
 function b64(a){return btoa(String.fromCharCode.apply(0,new Uint8Array(a))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"")}
 function oct(s){return Uint8Array.from(atob(s.replace(/-/g,"+").replace(/_/g,"/")),function(c){return c.charCodeAt(0)})}
@@ -77,12 +77,21 @@ fichier.then(function(t){var m=lire();if(t&&m&&m.f==t.trim())return entrer(m.p);
 $("entrer").onsubmit=function(e){e.preventDefault();$("msg").textContent="Un instant...";fichier.then(function(t){return ouvrir($("code").value,t).then(function(p){garder({f:t.trim(),p:p});$("msg").textContent="";entrer(p)},function(){$("msg").textContent="Ce n'est pas le bon code.";$("code").select()})})};
 
 /* ---- Vidéos : la playlist est lue par le lecteur officiel de YouTube, rien n'est posé par-dessus l'image. */
-function dire(t){$("fil").innerHTML='<section class="v"><div class="ecran"><p></p></div></section>';$("fil").querySelector("p").textContent=t}
+function dire(t){$("prec").disabled=$("suiv").disabled=true;$("fil").innerHTML='<section class="v"><div class="ecran"><p></p></div></section>';$("fil").querySelector("p").textContent=t}
 function entrer(p){$("porte").hidden=true;$("salle").hidden=false;$("lpl").href="https://www.youtube.com/playlist?list="+encodeURIComponent(p);dire("Chargement des vidéos...");
- var s=document.createElement("script"),fini=false,rate=function(){if(!fini){fini=true;dire("Je n'arrive pas à lire la playlist. Vérifie qu'elle est « Non répertoriée » et qu'elle contient au moins une vidéo.")}};
+ var s=document.createElement("script"),fini=false,pret=false,err=0,memo=lire();
+ function stop(m){if(!fini){fini=true;panneListe(p,m,err)}}
  window.onYouTubeIframeAPIReady=function(){var boite=$("fil").querySelector(".ecran"),d=document.createElement("div");boite.appendChild(d);boite.querySelector("p").hidden=true;
-  var j=new YT.Player(d,{width:"100%",height:"100%",playerVars:{listType:"playlist",list:p,playsinline:1,rel:0},events:{onReady:function(){var n=0,t=setInterval(function(){var l=j.getPlaylist&&j.getPlaylist();if(l&&l.length&&!fini){fini=true;clearInterval(t);j.destroy();monter(l)}else if(fini||++n>40){clearInterval(t);rate()}},250)},onError:function(){setTimeout(rate,3000)}}})};
- s.src="https://www.youtube.com/iframe_api";s.onerror=function(){fini=true;dire("YouTube ne répond pas. Vérifie ta connexion ou ton bloqueur de publicité.")};document.head.appendChild(s);setTimeout(rate,20000)}
+  var j=new YT.Player(d,{width:"100%",height:"100%",playerVars:{listType:"playlist",list:p,playsinline:1,rel:0,origin:location.origin},events:{onReady:function(){pret=true;var n=0,t=setInterval(function(){if(fini)return clearInterval(t);var l=j.getPlaylist&&j.getPlaylist();
+    if(l&&l.length){fini=true;clearInterval(t);memo&&garder({f:memo.f,p:memo.p,l:l});j.destroy();return monter(l)}
+    n++;if(n==8)j.cuePlaylist({listType:"playlist",list:p});if(n==20){j.mute();j.playVideo()}
+    if(n>48){clearInterval(t);if(memo&&memo.l){fini=true;j.destroy();monter(memo.l)}else if(err)stop();else{fini=true;simple(j)}}},250)},
+   onError:function(e){err=e.data;if(err==153)stop()}}})};
+ s.src="https://www.youtube.com/iframe_api";s.onerror=function(){stop("YouTube est bloqué dans ce navigateur, sans doute par un bloqueur de publicité ou une extension.")};document.head.appendChild(s);setTimeout(function(){if(!pret)stop("Le lecteur YouTube ne démarre pas dans ce navigateur. Un bloqueur de publicité ou une extension l'empêche peut-être.")},15000)}
+function panneListe(p,m,err){dire(m||(err==153?"Ce navigateur cache à YouTube l'adresse de notre page, et YouTube refuse alors la vidéo. Désactive les extensions de confidentialité pour ce site, puis recharge.":"La playlist ne répond pas"+(err?" (erreur "+err+")":"")+". Vérifie qu'elle est « Non répertoriée » et qu'elle contient au moins une vidéo."));
+ var q=document.createElement("p");q.innerHTML='<a target="_blank" rel="noopener">Ouvrir la playlist sur YouTube</a>';q.firstChild.href="https://www.youtube.com/playlist?list="+encodeURIComponent(p);$("fil").querySelector(".ecran").appendChild(q)}
+/* Secours : si la liste reste illisible, le lecteur YouTube garde toute la playlist et les flèches passent d'une vidéo à l'autre. */
+function simple(j){secours=j;$("prec").disabled=$("suiv").disabled=false}
 function monter(l){ids=l.filter(function(x,i){return l.indexOf(x)==i}).reverse();$("fil").innerHTML=ids.map(function(x){return'<section class="v"><div class="ecran" style="background-image:url(https://i.ytimg.com/vi/'+encodeURIComponent(x)+'/hqdefault.jpg)"></div></section>'}).join("");
  obs=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting)activer([].indexOf.call($("fil").children,e.target))})},{threshold:.6});[].forEach.call($("fil").children,function(s){obs.observe(s)});scrollTo(0,0);activer(0)}
 /* Seules la vidéo visible et ses voisines sont chargées. */
@@ -93,14 +102,16 @@ function charger(i){if(i<0||i>=ids.length||joueurs[i])return;var d=document.crea
  o.j=new YT.Player(d,{width:"100%",height:"100%",videoId:ids[i],playerVars:{playsinline:1,rel:0},events:{
   onReady:function(){o.pret=true;if(actif==i)jouer(i)},
   onStateChange:function(e){if(e.data==0&&actif==i){o.j.seekTo(0,true);o.j.playVideo()}else if(e.data==1&&actif!=i)o.j.pauseVideo()},
-  onAutoplayBlocked:function(){if(actif==i){regler(false);jouer(i)}},
-  onError:function(){$("fil").children[i].firstChild.innerHTML="<p>Cette vidéo ne peut pas être lue ici. Elle est peut-être privée ou supprimée.</p>";o.pret=false}}})}
+  onAutoplayBlocked:function(){if(actif==i&&son){regler(false);jouer(i)}},
+  onError:function(e){panne(i,"Cette vidéo ne peut pas être lue ici (erreur "+e.data+"). Elle est peut-être privée ou supprimée.")}}});
+ setTimeout(function(){if(joueurs[i]==o&&!o.pret&&!o.rate)panne(i,"La vidéo ne se charge pas. Un bloqueur de publicité ou un réglage du navigateur l'empêche peut-être.")},10000)}
+function panne(i,t){var b=$("fil").children[i].firstChild;joueurs[i].pret=false;joueurs[i].rate=true;b.style.backgroundImage="none";b.innerHTML='<div class="panne"><p></p><p><a target="_blank" rel="noopener" href="https://www.youtube.com/watch?v='+encodeURIComponent(ids[i])+'">Regarder sur YouTube</a></p></div>';b.querySelector("p").textContent=t}
 function jouer(i){var j=joueurs[i].j;son?j.unMute():j.mute();j.playVideo()}
 function regler(v){son=v;$("son").setAttribute("aria-pressed",v);$("son").textContent=v?"Couper le son":"Activer le son"}
-function aller(d){var s=$("fil").children[actif+d];verrou=Date.now()+900;if(s)s.scrollIntoView({behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth"})}
+function aller(d){if(secours){d>0?secours.nextVideo():secours.previousVideo();return}var s=$("fil").children[actif+d];verrou=Date.now()+900;if(s)s.scrollIntoView({behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth"})}
 /* À la souris, un cran de molette suffit pour changer de vidéo. */
 if(matchMedia("(pointer:fine)").matches)addEventListener("scroll",function(){var s=$("fil").children[actif];if(!s||!ids.length||Date.now()<verrou)return;var d=scrollY-s.offsetTop;if(Math.abs(d)>25)aller(d>0?1:-1)},{passive:true});
-$("son").onclick=function(){regler(!son);var o=joueurs[actif];if(o&&o.pret)jouer(actif)};
+$("son").onclick=function(){regler(!son);if(secours){son?secours.unMute():secours.mute();return}var o=joueurs[actif];if(o&&o.pret)jouer(actif)};
 $("prec").onclick=function(){aller(-1)};$("suiv").onclick=function(){aller(1)};
 $("plus").onclick=function(){$("aide").showModal()};$("sortir").onclick=function(){garder(null);location.reload()};
 document.addEventListener("keydown",function(e){if($("salle").hidden||$("aide").open)return;if(e.key=="ArrowDown"||e.key=="ArrowUp"){e.preventDefault();aller(e.key=="ArrowDown"?1:-1)}});
