@@ -348,7 +348,8 @@ def charger_bulletin(secteurs):
     out = {}
     for cle, s in secteurs.items():
         f = next((f for f in feats if f.get("geometry") and dans((s["lon"], s["lat"]), f["geometry"])), None)
-        if not f:
+        # Région sans bulletin (Plateau) ou bulletin en cours de publication : inconnu ici, sans perdre les autres.
+        if not f or not f["properties"].get("validTime"):
             out[cle] = None
             continue
         out[cle] = lire_danger(f["properties"])
@@ -364,7 +365,7 @@ def lire_danger(b):
     probl = []
     for p in b.get("avalancheProblems", []):
         z = p.get("elevation") or {}
-        probl.append(dict(type=PROBLEMES.get(p["problemType"], p["problemType"]), orient=p.get("aspects", []),
+        probl.append(dict(type=PROBLEMES.get(p.get("problemType"), p.get("problemType") or "problème non précisé"), orient=p.get("aspects", []),
                           min=z.get("lowerBound"), max=z.get("upperBound")))
     return dict(degre=DEGRES[pire["mainValue"]] if pire else None, nuance={"plus": "+", "minus": "-", "neutral": "="}.get(sub, ""),
                 problemes=probl, publie=b.get("publicationTime"), debut=b["validTime"]["startTime"],
@@ -588,7 +589,13 @@ if __name__ == "__main__":
                       for s in d["stations"] for x in s["secteurs"]), key=lambda t: -t[0])[:3]
         print(j, " | ".join(f"{a} {b}, {c} ({f} cm sur 72 h, danger {g})" for a, b, c, f, g in top))
     # Espace vidéo caché : la page et, une fois réglé, le lien chiffré de la playlist.
-    for nom in ("rides.html", "rides.txt"):
+    for nom in ("rides.html", "rides.txt", "icone.png"):
         if os.path.exists(os.path.join(ICI, nom)):
             shutil.copy(os.path.join(ICI, nom), os.path.join(ICI, "site", nom))
+    # Raccourci sur le téléphone : nom, icône et couleurs.
+    with open(os.path.join(ICI, "site", "manifest.webmanifest"), "w", encoding="utf8") as f:
+        json.dump({"name": "Deepsnow", "short_name": "Deepsnow", "lang": "fr", "start_url": "./", "scope": "./",
+                   "display": "standalone", "background_color": "#0b0b0c", "theme_color": "#0b0b0c",
+                   "icons": [{"src": "icone.png", "sizes": "512x512", "type": "image/png", "purpose": p}
+                             for p in ("any", "maskable")]}, f)
     print("Page créée : site/index.html")
