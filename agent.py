@@ -512,7 +512,7 @@ def evaluer(s, serie, mes, jour, maintenant):
     conf = "bonne" if ech <= 1 and ecart < 15 else "moyenne" if ech <= 3 and ecart < 35 else "faible"
     r = lambda x: round(x, 1)
     return dict(score=score, points=pts, peu=peu, mince=mince, fraiche24=r(tranches[0]),
-                fraiche72=r(sum(tranches)), basse=round(basse), haute=round(haute), temp=round(tmoy), rafale=round(raf),
+                fraiche72=r(sum(tranches)), tranches=[r(v) for v in tranches], basse=round(basse), haute=round(haute), temp=round(tmoy), rafale=round(raf),
                 mesure=jour.isoformat() <= mesure_max, vis=round(vis, 2), neige_journee=r(neige_ski), orient=conseil,
                 creneau=f"{h0} h à {h0 + 3} h", confiance=conf)
 
