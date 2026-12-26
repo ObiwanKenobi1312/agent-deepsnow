@@ -13,6 +13,7 @@ import json
 import math
 import os
 import re
+import shutil
 import sys
 import unicodedata
 import urllib.request
@@ -589,4 +590,8 @@ if __name__ == "__main__":
         top = sorted(((x["jours"][i]["score"], s["nom"], x["nom"], x["jours"][i]["fraiche72"], (x["danger"] or {}).get("degre"))
                       for s in d["stations"] for x in s["secteurs"]), key=lambda t: -t[0])[:3]
         print(j, " | ".join(f"{a} {b}, {c} ({f} cm sur 72 h, danger {g})" for a, b, c, f, g in top))
+    # Espace vidéo caché : la page et, une fois réglé, le lien chiffré de la playlist.
+    for nom in ("rides.html", "rides.txt"):
+        if os.path.exists(os.path.join(ICI, nom)):
+            shutil.copy(os.path.join(ICI, nom), os.path.join(ICI, "site", nom))
     print("Page créée : site/index.html")

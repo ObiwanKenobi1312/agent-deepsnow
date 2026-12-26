@@ -233,5 +233,7 @@ $("liste").addEventListener("click",function(e){var b=e.target.closest("button[d
 ["pointerdown","pointermove","pointerout"].forEach(function(n){$("liste").addEventListener(n,function(e){var g=e.target.closest(".courbe");if(!g)return;var b=g.getBoundingClientRect(),c=g.dataset.c.split(",").map(Number),mx=+g.dataset.mx,u=mx>10?1:2,v=Math.round(((e.clientX-b.left)/b.width*460-6)/448*mx*u)/u,x,y;
  if(n=="pointerout"&&g.contains(e.relatedTarget))return;if(n=="pointerout")v=null;else{v=Math.max(1/u,Math.min(mx,v));x=6+v/mx*448;y=190-chance(c,v)*1.6}
  g.querySelector(".rep").innerHTML=v==null?"":'<line x1="'+x+'" x2="'+x+'" y1="'+y+'" y2="190" stroke="#0b0b0c"/><circle cx="'+x+'" cy="'+y+'" r="6" fill="#0b0b0c" stroke="#fff" stroke-width="2"/>';g.parentNode.querySelector(".phr").innerHTML=phrase(c,v)})});
+/* Cinq clics sur la crête ouvrent l'espace vidéo, protégé par un code. */
+(function(){var t=[];document.querySelector("header").addEventListener("click",function(e){if(e.clientY<document.querySelector(".crete").getBoundingClientRect().top)return;t.push(Date.now());if(t.length>4&&t[t.length-1]-t[t.length-5]<3000)location.href="rides.html"})})();
 rendre();chargerCroise().then(rendre)})();
 </script></body></html>
