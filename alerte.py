@@ -95,7 +95,8 @@ def main():
                 print("Déjà annoncé :", titre)
                 continue
             annonces.append(jour)
-        api("issues", dict(title=titre, body=corps, assignees=[proprio]))
+        # La mention fait partir un mail qui contient tout le texte (une assignation n'envoie qu'une ligne vide).
+        api("issues", dict(title=titre, body=f"{corps}\n\n@{proprio}"))
         print("Alerte envoyée :", titre)
 
 
