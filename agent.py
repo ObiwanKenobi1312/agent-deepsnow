@@ -37,7 +37,7 @@ PARAMS = {"rre150h0": "pluie", "rka150p0": "jour50", "rreq10p0": "jour10", "rreq
           "zprfr0hs": "zero", "fu3010h1": "rafale", "sre000h0": "soleil", "nprolohs": "bas", "npromths": "moyens"}
 JOURS = 6
 NOTES = dict(vent=15, froid=10, conservation=10, visibilite=15, fond=10)  # note maximale de chaque condition
-PART = dict(vent=8, visibilite=7, froid=5, conservation=5, fond=10)  # points ajoutés ou retirés au plus
+PART = dict(vent=5, visibilite=10, froid=5, conservation=8, fond=7)  # points ajoutés ou retirés au plus
 SEUILS = (5, 10, 20, 30)  # cm de neige en un jour, pour les probabilités
 AZIMUT = dict(N=0, NE=45, E=90, SE=135, S=180, SW=225, W=270, NW=315)
 DEGRES = {"low": 1, "moderate": 2, "considerable": 3, "high": 4, "very_high": 5}
@@ -418,7 +418,7 @@ def fusion_horaire(s, point, prev, mes, maintenant):
         petit = h["pluie"] * min(1, q.get("jour10", m) / m) if m > 0.2 else 0
         grand = h["pluie"] * max(1, q.get("jour90", m) / m) if m > 0.2 else q.get("jour90", 0) / 24
         out[t] = dict(temp=temp, neige=h["pluie"] * r, bas10=petit * r, haut90=max(grand, h["pluie"]) * r, pluie=h["pluie"] if temp > 1 else 0,
-                      rafale=h.get("rafale", 0), soleil=h.get("soleil", 0) / 60,
+                      rafale=h.get("rafale", 0), prevue=h.get("rafale"), soleil=h.get("soleil", 0) / 60,
                       vis=visibilite(h.get("soleil", 0) / 60, h.get("bas"), h.get("moyens"), h["pluie"]))
     # Passé : température et vent mesurés, moyennes sur l'heure.
     vus = collections.defaultdict(lambda: [[], []])
@@ -427,7 +427,7 @@ def fusion_horaire(s, point, prev, mes, maintenant):
             if t <= maintenant:
                 vus[t.replace(minute=0, second=0, microsecond=0)][i].append(v)
     for t, (ts, vs) in vus.items():
-        h = out.setdefault(t, dict(temp=None, neige=0, bas10=0, haut90=0, pluie=0, rafale=0, soleil=0, vis=None))
+        h = out.setdefault(t, dict(temp=None, neige=0, bas10=0, haut90=0, pluie=0, rafale=0, prevue=None, soleil=0, vis=None))
         if ts:
             h["temp"] = sum(ts) / len(ts)
         if vs:
@@ -466,6 +466,7 @@ def evaluer(s, serie, mes, jour, maintenant):
         tendance = sum(froid[n:]) / (len(froid) - n) - sum(froid[:n]) / n
     raf = sorted((h["rafale"] for h in depuis.values()), reverse=True)
     raf = raf[min(3, len(raf) - 1)] if raf else 0  # 4e plus forte heure : ignore un pic isolé
+    souffle = borne((raf - 35) / 50)  # vent depuis la chute : 0 = poudreuse intacte, 1 = très soufflée
     degel = sum(1 for h in depuis.values() if h["temp"] > 0.5)
     pluie = sum(h["pluie"] for h in depuis.values())
     # Meilleure orientation parmi celles qui existent vraiment dans le secteur.
@@ -477,6 +478,8 @@ def evaluer(s, serie, mes, jour, maintenant):
     mini = min(soleil.values())
     conseil = [a for a in presentes if soleil[a] <= mini + 0.3]
     ski = [h for t, h in serie.items() if matin < t <= matin + dt.timedelta(hours=7)]
+    # Vent du jour de ski : rafales prévues de 9 h à 16 h, comme dans une météo.
+    raf_jour = max((h["prevue"] for h in ski if h["prevue"] is not None), default=raf)
     vues = [h["vis"] for h in ski if h["vis"] is not None]
     vis = sum(vues) / len(vues) if vues else 0.5
     neige_ski = sum(h["neige"] for h in ski)
@@ -486,19 +489,19 @@ def evaluer(s, serie, mes, jour, maintenant):
         hs = [h for t, h in serie.items() if matin + dt.timedelta(hours=h0 - 9) < t <= matin + dt.timedelta(hours=h0 - 6)]
         if hs:
             creneaux.append((sum(h["vis"] or 0 for h in hs) - 0.35 * max(0, max(h["temp"] for h in hs) + 1)
-                             - h0 * 0.12 - max(h["rafale"] for h in hs) / 60, h0))
+                             - h0 * 0.12 - max(h["prevue"] or 0 for h in hs) / 60, h0))
     h0 = max(creneaux)[1] if creneaux else 9
     fond = mes["fond"]
     notes = {
-        "vent": borne((85 - raf) / 50), "froid": borne((-tmoy + 0.5) / 7 - 0.06 * tendance),
-        "conservation": borne(1 - mini / 5 - degel / 10 - pluie / 4), "visibilite": vis,
+        "vent": borne((85 - raf_jour) / 50), "froid": borne((-tmoy + 0.5) / 7 - 0.06 * tendance),
+        "conservation": borne(1 - mini / 5 - degel / 10 - pluie / 4 - souffle), "visibilite": vis,
         "fond": 0.7 if fond is None else borne(fond / 100),
     }
     pts = {k: round(NOTES[k] * v) for k, v in notes.items()}
-    # La neige donne jusqu'à 65 points, atteints à 40 cm en 72 h. Chaque condition en ajoute ou en retire
+    # La neige donne jusqu'à 65 points, atteints à 60 cm en 72 h. Chaque condition en ajoute ou en retire
     # au plus PART, dans la même proportion que la neige ; une condition moyenne vaut 0.
     # La page refait ce calcul avec la moyenne des prévisions (fonction recalcul).
-    n = min(1, sum(tranches) / 40)
+    n = min(1, sum(tranches) / 60)
     arrondi = lambda v: math.floor(v + 0.5)
     score = arrondi(65 * n) + sum(arrondi(n * PART[k] * (2 * pts[k] / NOTES[k] - 1)) for k in PART)
     ech = (jour - heure_ch(maintenant).date()).days
@@ -506,7 +509,7 @@ def evaluer(s, serie, mes, jour, maintenant):
     conf = "bonne" if ech <= 1 and ecart < 15 else "moyenne" if ech <= 3 and ecart < 35 else "faible"
     r = lambda x: round(x, 1)
     return dict(score=score, points=pts, fraiche24=r(tranches[0]),
-                fraiche72=r(sum(tranches)), tranches=[r(v) for v in tranches], basse=round(basse), haute=round(haute), temp=round(tmoy), rafale=round(raf),
+                fraiche72=r(sum(tranches)), tranches=[r(v) for v in tranches], basse=round(basse), haute=round(haute), temp=round(tmoy), rafale=round(raf_jour), souffle=round(raf),
                 mesure=jour.isoformat() <= mesure_max, vis=round(vis, 2), neige_journee=r(neige_ski), orient=conseil,
                 creneau=f"{h0} h à {h0 + 3} h", confiance=conf)
 
