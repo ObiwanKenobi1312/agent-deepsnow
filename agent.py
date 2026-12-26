@@ -37,7 +37,7 @@ PARAMS = {"rre150h0": "pluie", "rka150p0": "jour50", "rreq10p0": "jour10", "rreq
           "zprfr0hs": "zero", "fu3010h1": "rafale", "sre000h0": "soleil", "nprolohs": "bas", "npromths": "moyens"}
 JOURS = 6
 NOTES = dict(vent=15, froid=10, conservation=10, visibilite=15, fond=10)  # note maximale de chaque condition
-PART = dict(vent=15, visibilite=15, froid=10, conservation=10, fond=20)  # part du score retirée au pire, en %
+PART = dict(vent=8, visibilite=7, froid=5, conservation=5, fond=10)  # points ajoutés ou retirés au plus
 SEUILS = (5, 10, 20, 30)  # cm de neige en un jour, pour les probabilités
 AZIMUT = dict(N=0, NE=45, E=90, SE=135, S=180, SW=225, W=270, NW=315)
 DEGRES = {"low": 1, "moderate": 2, "considerable": 3, "high": 4, "very_high": 5}
@@ -495,10 +495,12 @@ def evaluer(s, serie, mes, jour, maintenant):
         "fond": 0.7 if fond is None else borne(fond / 100),
     }
     pts = {k: round(NOTES[k] * v) for k, v in notes.items()}
-    # La neige donne les points (2,5 par cm sur 72 h, 100 au plus), puis chaque condition en retire une part.
+    # La neige donne jusqu'à 65 points, atteints à 40 cm en 72 h. Chaque condition en ajoute ou en retire
+    # au plus PART, dans la même proportion que la neige ; une condition moyenne vaut 0.
     # La page refait ce calcul avec la moyenne des prévisions (fonction recalcul).
-    neige = min(100, round(2.5 * sum(tranches)))
-    score = neige - sum(round(neige * PART[k] / 100 * (1 - pts[k] / NOTES[k])) for k in PART)
+    n = min(1, sum(tranches) / 40)
+    arrondi = lambda v: math.floor(v + 0.5)
+    score = arrondi(65 * n) + sum(arrondi(n * PART[k] * (2 * pts[k] / NOTES[k] - 1)) for k in PART)
     ech = (jour - heure_ch(maintenant).date()).days
     ecart = haute - basse
     conf = "bonne" if ech <= 1 and ecart < 15 else "moyenne" if ech <= 3 and ecart < 35 else "faible"

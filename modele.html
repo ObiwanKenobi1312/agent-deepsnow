@@ -62,9 +62,13 @@ summary:hover{background:var(--f)}
 .jd button{border:0;border-bottom:4px solid transparent;background:none;color:var(--g);font:600 17px/1.15 var(--t);padding:9px 4px 6px;cursor:pointer;min-height:44px}.jd b{font:italic 800 23px/1 var(--t);display:block}
 .jd [aria-pressed=true]{color:var(--n);border-bottom-color:var(--r)}
 .gros{font:italic 800 62px/.9 var(--t);margin:0 0 14px!important}.gros small{font:600 21px/1.1 var(--t);text-transform:uppercase}
-.pts{display:grid;max-width:380px;grid-template-columns:1fr auto;gap:11px 14px;align-items:center;margin:0}
-.pts span small{color:var(--g);font-size:14px;margin-left:6px}.pts b{text-align:right;font:italic 800 21px/1 var(--t)}.pts b small{font:14px system-ui,sans-serif;color:var(--g)}
-.pts .z{color:var(--g)}
+.jug{display:grid;max-width:460px;grid-template-columns:minmax(0,1fr) 34px;gap:8px 12px;align-items:center}
+.jug i{position:relative;display:block;height:36px;border:1px solid var(--n);overflow:hidden;font-style:normal}
+.jug u{position:absolute;top:0;bottom:0;background:#8fe3a2}.jug u.m{background:#ff9c88}
+.jug i::after{content:"";position:absolute;left:50%;top:0;bottom:0;width:1px;background:linear-gradient(var(--n) 5px,transparent 5px calc(100% - 5px),var(--n) calc(100% - 5px))}
+.jug i span{position:absolute;inset:0;z-index:1;display:flex;justify-content:center;align-items:center;gap:8px;font:italic 800 21px/1 var(--t);text-transform:uppercase;white-space:nowrap}
+.jug i small{font:600 17px/1 var(--t);text-transform:none}
+.jug b{text-align:right;font:italic 800 23px/1 var(--t)}
 .bar{height:6px;background:var(--l)}.bar u{display:block;height:100%;background:var(--n)}
 .deux{display:flex;gap:34px;align-items:flex-end;margin-bottom:16px}.deux .gros{margin:0!important}.barres{display:flex;gap:10px;flex:1;max-width:300px}.barres div{flex:1;display:flex;flex-direction:column;justify-content:flex-end;text-align:center;font:600 15px/1.15 var(--t)}.barres b{font:600 20px/1 var(--t);margin-bottom:5px}.barres i{background:#e9e9eb;border-top:2px solid var(--n);box-sizing:border-box}.barres i.z{height:0;border-top:1px solid var(--g)}.barres .der i{background:#fcddd7;border-top-color:var(--r)}.barres span{color:var(--g);margin-top:6px}.barres span{white-space:nowrap}.barres .der span{color:var(--n)}@media(max-width:600px){.deux{gap:18px}.barres{gap:6px}.barres span{font-size:14px}}.deux .gros small{display:block;margin-top:7px;font-size:19px}
 .courbe{display:block;width:100%;height:auto;touch-action:pan-y;cursor:crosshair}.courbe text{font:14px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;fill:var(--g)}.mont .phr{margin:16px 0 6px;min-height:34px;display:flex;align-items:baseline;gap:7px}.phr b{font:italic 800 26px/1 var(--t);white-space:nowrap}.courbe .v{font:italic 800 23px var(--t);fill:var(--n)}
@@ -105,7 +109,7 @@ footer h2{font:italic 800 40px/1 var(--t);text-transform:uppercase;margin:0 0 14
 <script>
 var D=/*DONNEES*/null;
 (function(){
-var $=function(i){return document.getElementById(i)},MAXP={vent:15,froid:10,conservation:10,visibilite:15,fond:10},PART={vent:15,visibilite:15,froid:10,conservation:10,fond:20},
+var $=function(i){return document.getElementById(i)},MAXP={vent:15,froid:10,conservation:10,visibilite:15,fond:10},PART={vent:8,visibilite:7,froid:5,conservation:5,fond:10},
 OR={N:"nord",NE:"nord-est",E:"est",SE:"sud-est",S:"sud",SW:"sud-ouest",W:"ouest",NW:"nord-ouest"},
 DEG=["","faible","limité","marqué","fort","très fort"];
 function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
@@ -146,16 +150,16 @@ function detail(s,i){var k=jd[s.id]!=null?jd[s.id]:E.j,x=s.secteurs[i],j=x.jours
  o=s.ouverture;
  return'<div class="jd" role="group" aria-label="Jour">'+D.jours.map(function(q,m){return'<button type="button" data-id="'+s.id+'" data-d="'+m+'" aria-pressed="'+(m==k)+'">'+date(q,{weekday:"short",day:"numeric"})+"<b>"+(choix[s.id]!=null?x:s.secteurs[meilleur(s,m)]).jours[m].score+"</b></button>"}).join("")+"</div>"+
  (s.secteurs.length>1?'<div class="sct">'+s.secteurs.map(function(y,m){return'<button type="button" data-s="'+s.id+'" data-k="'+m+'" aria-pressed="'+(m==i)+'">'+esc(y.nom)+" : "+y.jours[k].score+"</button>"}).join("")+"</div>":"")+
- '<div><h3>Score</h3><p class="gros">'+j.score+" <small>sur 100, "+mot(j.score).toLowerCase()+'</small></p><div class="pts">'+
- '<span>Neige fraîche<small>'+neige72(s,i,k)+' cm en 72 h</small></span><b>'+j.neige+"</b>"+
- L.map(function(l){var m=j.moins[l[0]];return"<span>"+l[1]+"<small>"+l[2]+"</small></span><b"+(m?">−"+m:' class="z">0')+"</b>"}).join("")+"</div></div>"+
+ '<div><h3>Score</h3><p class="gros">'+j.score+" <small>sur 100, "+mot(j.score).toLowerCase()+'</small></p><div class="jug">'+
+ barreJuge("Neige",neige72(s,i,k)+" cm en 72 h",j.neige,65)+
+ L.map(function(l){return barreJuge(l[1],l[2],j.pt[l[0]],10)}).join("")+"</div></div>"+
  "<div><h3>Neige fraîche</h3>"+fraiche(s,i,k)+"</div>"+
  '<div class="bas"><div><h3>Météo</h3><p>Le meilleur moment : '+esc(j.creneau)+"."+(j.neige_journee>=1?" Encore "+cm(j.neige_journee)+" cm en journée.":"")+(j.vis<.4?" Jour blanc probable.":"")+"</p><p>Jette un œil à la "+lien(s.webcam,"webcam")+" et à "+lien(s.meteo,"MétéoSuisse")+".</p></div>"+
  "<div><h3>Avalanche</h3>"+(d&&d.degre?"<p>"+pastille(d)+" Danger "+DEG[d.degre]+(pb?" : "+pb:"")+".</p><p>"+(j.danger_valable?"":"Ce bulletin ne couvre pas "+jour+". ")+lien("https://whiterisk.ch/fr/conditions","Lis le bulletin")+" avant de sortir.</p>":"<p>Bulletin non disponible. Consulte "+lien("https://whiterisk.ch/fr/conditions","White Risk")+".</p>")+"</div>"+
  "<div><h3>Accès</h3><p>"+esc(s.village)+", "+duree(trajet(s))+(E.mode=="train"?" en train et bus":" en voiture")+". "+(!o?"Ouverture inconnue":o.ouvert?(o.inst?o.inst[0]+" installations ouvertes sur "+o.inst[1]:"Station ouverte"):esc(o.texte))+".</p><p>"+lien("https://www.google.com/maps/dir/?api=1&destination="+s.lat+","+s.lon,"Itinéraire")+" ou "+lien(carte,"carte des pentes")+".</p></div></div>"+
  '<details class="plus"><summary>Plus d\'infos</summary><p>'+esc(x.nom)+", "+x.alt+" m. Fourchette sur 72 h : "+j.basse+" à "+Math.max(j.haute,Math.round(j.fraiche72))+" cm. Neige la mieux conservée : "+or(j.orient)+". Fond : "+(x.fond==null?"pas de mesure proche":x.fond+" cm sous la neige récente")+(x.fond_bas!=null?", "+x.fond_bas+" cm au sol vers "+x.bas+" m":"")+". "+foret(s,x)+"</p>"+
  (pbl?"<p>Avalanche, région "+esc(d.region)+" : "+pbl+". Bulletin valable jusqu'à "+date(d.fin,{weekday:"long",hour:"2-digit",minute:"2-digit"})+".</p>":"")+
- "<p>Score : 2,5 points par cm de neige fraîche en 72 h, 100 au maximum dès 40 cm. Les conditions en retirent ensuite une part : jusqu\'à 15 % pour le vent et pour la visibilité, 10 % pour la température et pour la conservation, 20 % pour le fond. Ces parts sont un choix, pas une norme officielle. La neige est une moyenne où MétéoSuisse compte double (prévisions réunies : "+((moyenne(s,i,k)||{n:1}).n)+"), et le score utilise cette moyenne. La courbe, le vent et la température viennent de MétéoSuisse. La confiance porte sur la prévision de neige : bonne quand le jour est proche et que les prévisions sont d\'accord, sinon moyenne ou faible.</p>"+
+ "<p>Score : la neige fraîche en 72 h donne jusqu\'à 65 points, atteints à 40 cm. Chaque condition ajoute des points si elle est bonne et en retire si elle est mauvaise : au plus 10 pour le fond, 8 pour le vent, 7 pour la visibilité, 5 pour la température et pour la conservation. Avec moins de neige, elles comptent moins. La barre de la neige a sa propre échelle. Ces points sont un choix, pas une norme officielle. La neige est une moyenne où MétéoSuisse compte double (prévisions réunies : "+((moyenne(s,i,k)||{n:1}).n)+"), et le score utilise cette moyenne. La courbe, le vent et la température viennent de MétéoSuisse. La confiance porte sur la prévision de neige : bonne quand le jour est proche et que les prévisions sont d\'accord, sinon moyenne ou faible.</p>"+
  "<p>Prévision : "+esc(x.point)+". Mesures : "+x.mesures.map(esc).join(", ")+(x.distance>25?" (la plus proche à "+x.distance+" km, peu représentative)":"")+".</p></details>"}
 /* Une seule valeur pour les 24 h : moyenne des prévisions, MétéoSuisse comptant double car plus locale. */
 function moyenne(s,i,k){var l=valeurs(s.id,i,k),a=0,b=0;if(!l.length)return null;l.forEach(function(m){var p=m.nom=="MétéoSuisse"?2:1;a+=p*m.v;b+=p});
@@ -166,11 +170,13 @@ function tendance(s,i,k){var h=(D.historique.secteurs[s.id+"/"+i]||{})[D.jours[k
  if(T(f)-T(a)<36e5*9)return"";var e=f[2]-a[2],q=date(new Date(T(a)).toISOString(),{weekday:"long"});
  return Math.abs(e)<Math.max(3,.2*a[2])?" Prévision stable depuis "+q+".":" Prévision en "+(e>0?"hausse":"baisse")+" : MétéoSuisse annonçait "+cm(a[2])+" cm "+q+", "+cm(f[2])+" cm maintenant."}
 function neige24(s,i,k){var m=moyenne(s,i,k);return m?m.v:s.secteurs[i].jours[k].fraiche24}
-/* Score, avec les cm affichés : la neige donne les points (2,5 par cm, 100 au plus), puis chaque condition
-   en retire une part, au plus PART % quand elle est au pire. */
+/* Score, avec les cm affichés : la neige donne jusqu'à 65 points, atteints à 40 cm. Chaque condition ajoute ou
+   retire au plus PART points, dans la même proportion que la neige ; une condition moyenne vaut 0. */
 function recalcul(){D.stations.forEach(function(s){s.secteurs.forEach(function(x,i){x.jours.forEach(function(j,k){
- var n=Math.min(100,Math.round(2.5*neige72(s,i,k)));j.neige=j.score=n;j.moins={};
- Object.keys(PART).forEach(function(c){j.moins[c]=Math.round(n*PART[c]/100*(1-j.points[c]/MAXP[c]));j.score-=j.moins[c]})})})})}
+ var n=Math.min(1,neige72(s,i,k)/40);j.score=j.neige=Math.round(65*n);j.pt={};
+ Object.keys(PART).forEach(function(c){j.pt[c]=Math.round(n*PART[c]*(2*j.points[c]/MAXP[c]-1))||0;j.score+=j.pt[c]})})})})}
+/* Barre d'un critère : à droite du milieu il ajoute des points, à gauche il en retire. La longueur est le nombre écrit. */
+function barreJuge(nom,info,p,max){return"<i>"+(p?"<u"+(p<0?' class="m"':"")+' style="'+(p<0?"right":"left")+":50%;width:"+50*Math.abs(p)/max+'%"></u>':"")+"<span>"+nom+"<small>"+info+"</small></span></i><b>"+(p>0?"+"+p:p<0?"−"+-p:0)+"</b>"}
 /* Les trois tranches de 24 h avant 9 h, de la plus récente à la plus ancienne ; le total additionne les cm affichés.
    Une tranche qui correspond à un jour de la page reprend le chiffre de ce jour, pour que tout concorde. */
 function tranches(s,i,k){var t=s.secteurs[i].jours[k].tranches;return[0,1,2].map(function(n){return+cm(k>=n?neige24(s,i,k-n):t[n])})}
