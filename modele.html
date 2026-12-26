@@ -9,7 +9,8 @@
 :root{--n:#0b0b0c;--b:#fff;--g:#5c6066;--l:#dcdee1;--f:#f3f4f5;--r:#eb2b06;--t:BC,"Arial Narrow",Impact,sans-serif}
 body{margin:0;background:var(--b);color:var(--n);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 .w{max-width:1120px;margin:0 auto;padding:0 20px}
-header{background:var(--n);color:#fff;position:relative;overflow:hidden}
+header{background:var(--n);color:#fff;position:relative;overflow:hidden;isolation:isolate}
+#neige{position:absolute;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none}
 .nav{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:18px 0;font:600 17px/1.1 var(--t);text-transform:uppercase}
 .nav b{font:italic 800 24px/1 var(--t)}
 .nav a{color:#fff}
@@ -91,7 +92,7 @@ footer h2{font:italic 800 40px/1 var(--t);text-transform:uppercase;margin:0 0 14
  .det{padding-left:0;grid-template-columns:minmax(0,1fr)}.bas{grid-template-columns:minmax(0,1fr)}.courbe text{font-size:17px}.courbe .v{font-size:29px}.phr b{font-size:21px}
 }
 </style></head><body>
-<header><div class="w"><div class="nav"><b>Agent Deepsnow</b><span id="maj"></span></div>
+<header><canvas id="neige" aria-hidden="true"></canvas><div class="w"><div class="nav"><b>Agent Deepsnow</b><span id="maj"></span></div>
 <div class="hero"><p class="k" id="hk"></p><h1 id="h1"></h1><p class="s" id="hs"></p><div class="n" id="hn"></div></div></div>
 <svg class="crete" viewBox="0 0 1600 190" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><path fill="#fff" d="M-54 200L-54 186L-45 186L-36 186L-27 186L15 186L20 186L38 186L61 186L75 186L84 186L107 186L153 168L163 179L177 174L190 151L204 166L214 152L227 161L232 150L237 158L246 154L255 169L269 156L278 169L315 177L343 145L357 160L384 153L394 136L403 139L426 101L445 119L463 88L477 108L491 92L505 126L518 121L523 110L542 132L560 141L588 68L609 74L634 29L671 121L690 98L711 119L759 72L793 130L822 136L851 91L869 143L893 136L906 104L917 123L935 85L944 97L967 50L986 111L1022 156L1041 153L1064 111L1082 142L1087 134L1096 142L1105 136L1114 147L1142 136L1151 117L1161 136L1165 128L1184 130L1202 161L1235 180L1248 144L1262 151L1267 141L1276 172L1304 129L1313 126L1322 140L1336 139L1350 123L1369 121L1373 99L1378 114L1387 109L1415 131L1438 110L1461 132L1470 132L1479 117L1493 150L1507 136L1521 154L1549 117L1558 145L1572 158L1600 127L1618 149L1632 139L1641 143L1660 108L1660 200z"/><path fill="#eb2b06" d="M634 29L671 121L700 179L662 151L665 128L647 98z"/><path fill="#eb2b06" d="M759 72L793 130L816 175L782 152L785 136L767 113z"/><path fill="#eb2b06" d="M851 91L869 143L882 178L855 157L860 143L851 125z"/><path fill="#eb2b06" d="M967 50L986 111L1022 156L1033 179L982 158L987 139L971 106z"/></svg></header>
 <main class="w"><div id="av"></div><div class="jours" id="jours"></div>
@@ -124,7 +125,7 @@ function motVis(v){return v>=.7?"bonne":v>=.4?"moyenne":"mauvaise"}
 function motFond(h){return h==null?"inconnu":h>=100?"solide":h>=60?"correct":h>=30?"mince":"insuffisant"}
 var E={j:0,dep:lire("dep","la-sarraz"),mode:lire("mode","voiture"),reg:"",max:999,fer:false},choix={},ouverts={},jd={};
 if(!D.departs[E.dep])E.dep=Object.keys(D.departs)[0];
-function verdict(s){return s>=70?"Moooonstre peuf":s>=45?"Ouh c'est deep":s>=25?"Y a de la peuf\u00a0!":s>=15?"Il a un peu neigé":"Pas de peuf "+jourDit(D.jours[E.j])}
+function verdict(s){return s>=70?"Moooonstre peuf":s>=45?"C'est peuf land":s>=25?"Y a de la peuf":s>=15?"Il a un peu neigé":"Pas de peuf "+jourDit(D.jours[E.j])}
 /* Le jour comme on le dit : aujo, demain, sinon mardi. */
 function jourDit(d){var a=function(n){return new Date(Date.now()+n*864e5).toLocaleDateString("sv-SE",{timeZone:"Europe/Zurich"})};return d==a(0)?"aujo":d==a(1)?"demain":date(d,{weekday:"long"})}
 function meilleur(s,j){var b=0;s.secteurs.forEach(function(x,i){if(x.jours[j].score>s.secteurs[b].jours[j].score)b=i});return b}
@@ -227,6 +228,34 @@ function chargerCroise(){var S=[],cle="croise9-"+D.jours[0],vieux=null;D.station
    var d={},ok=false;l.forEach(function(q,k){d[S[k].c]=parJour(q.hourly);if(d[S[k].c].some(function(v){return v!=null}))ok=true});if(!ok)throw new Error("vide");CROISE.d[m[0]]=d})
   .catch(function(e){clearTimeout(h);console.warn("Open-Meteo",m[0],e.message)})}))
  .then(function(){CROISE.etat="ok";CROISE.t=Date.now();if(Object.keys(CROISE.d).length==MOD.length)garder(cle,JSON.stringify({t:CROISE.t,n:S.length,d:CROISE.d}))})}
+/* Neige du bandeau, selon le score du jour choisi : rien jusqu'à 30, puis de plus en plus de flocons jusqu'à 100.
+   Les flocons proches sont plus gros, plus nets et plus rapides ; ils passent derrière le texte et la crête. */
+var neiger=(function(){
+ var c=$("neige"),x=c.getContext("2d"),F=[],L=0,H=0,force=0,but=0,t=0,avant=0,img=0,vu=true,calme=matchMedia("(prefers-reduced-motion: reduce)");
+ var pt=document.createElement("canvas");pt.width=pt.height=32;
+ (function(){var p=pt.getContext("2d"),g=p.createRadialGradient(16,16,0,16,16,16);g.addColorStop(0,"#fff");g.addColorStop(.5,"rgba(255,255,255,.95)");g.addColorStop(1,"rgba(255,255,255,0)");p.fillStyle=g;p.fillRect(0,0,32,32)})();
+ function maxi(){return Math.round(Math.max(70,Math.min(250,L*H/2900)))}
+ function flocon(){var z=Math.pow(Math.random(),1.5);return{x:Math.random()*L,y:Math.random()*H,z:z,r:1.3+z*2.9,v:20+z*48+Math.random()*10,o:.5+z*.5,f:.5+Math.random()*1.1,p:Math.random()*6.3,a:0}}
+ function taille(){var b=c.getBoundingClientRect(),d=Math.min(2,window.devicePixelRatio||1);if(!b.width||(b.width==L&&b.height==H))return;
+  F.forEach(function(q){q.x*=b.width/(L||b.width);q.y*=b.height/(H||b.height)});
+  L=b.width;H=b.height;c.width=Math.round(L*d);c.height=Math.round(H*d);x.setTransform(d,0,0,d,0,0);while(F.length<maxi())F.push(flocon());dessiner(0)}
+ function dessiner(dt){
+  t+=dt;force+=(but-force)*(calme.matches?1:Math.min(1,dt*1.5));
+  var n=Math.ceil(but*maxi()),reste=false;x.clearRect(0,0,L,H);
+  F.forEach(function(q,i){
+   var cible=i<n?1:0;q.a=calme.matches?cible:q.a+Math.max(-dt/.9,Math.min(dt/1.4,cible-q.a));if(q.a<=0)return;reste=true;
+   /* Rafales lentes qui traversent le bandeau, plus le balancement propre à chaque flocon. */
+   var vent=(16+18*Math.sin(t*.32-q.x*.0025)+9*Math.sin(t*.83+q.y*.004))*(.7+.9*force);
+   q.x+=(vent*(.45+q.z*.75)+Math.sin(t*q.f*2+q.p)*9)*dt;q.y+=q.v*(1+.4*force)*dt;
+   if(q.y>H+5){q.y=-5;q.x=Math.random()*L}if(q.x>L+5)q.x=-5;else if(q.x<-5)q.x=L+5;
+   x.globalAlpha=q.a*q.o;x.drawImage(pt,q.x-q.r,q.y-q.r,q.r*2,q.r*2)});
+  return reste||but>0}
+ function image(m){img=0;var dt=Math.min(.05,(m-avant)/1000);avant=m;if(dessiner(Math.max(0,dt)))lancer()}
+ function lancer(){if(calme.matches){dessiner(0);return}if(!img&&vu&&!document.hidden)img=requestAnimationFrame(image)}
+ if(window.ResizeObserver)new ResizeObserver(taille).observe(c);else addEventListener("resize",taille);
+ if(window.IntersectionObserver)new IntersectionObserver(function(e){vu=e[e.length-1].isIntersecting;lancer()}).observe(c);
+ document.addEventListener("visibilitychange",lancer);if(calme.addEventListener)calme.addEventListener("change",lancer);
+ return function(score){but=Math.max(0,Math.min(1,(score-30)/70));taille();lancer()}})();
 function rendre(){
  $("jours").innerHTML=D.jours.map(function(d,j){var t=tri(j),m=t.length&&!ferme(t[0])?t[0].secteurs[meilleur(t[0],j)].jours[j].score:0;
   return'<button type="button" data-j="'+j+'" aria-pressed="'+(j==E.j)+'">'+date(d,{weekday:"short",day:"numeric",month:"short"})+"<b>"+m+"</b><small>"+mot(m).toLowerCase()+(j>3?", tendance":"")+"</small></button>"}).join("");
@@ -234,8 +263,8 @@ function rendre(){
  $("hk").textContent=quand+", au départ de "+D.departs[E.dep];
  if(o){var i=meilleur(o,E.j),x=o.secteurs[i],j=x.jours[E.j];$("h1").textContent=verdict(j.score);
   $("hs").textContent=(j.score<15?"Le moins mauvais choix : ":"Le meilleur choix : ")+(o.nom.indexOf(x.nom)<0?o.nom+", "+x.nom:o.nom)+", à "+duree(trajet(o))+". "+cm(neige24(o,i,E.j))+" cm de neige fraîche en 24 h, visibilité "+motVis(j.vis)+", danger d'avalanche "+(x.danger&&x.danger.degre?x.danger.degre+(j.danger_valable?"":" au dernier bulletin"):"inconnu")+".";
-  $("hn").innerHTML=j.score+"<small>score poudreuse / 100</small>"}
- else{$("h1").textContent="Aucune station";$("hs").textContent="Aucune station ouverte ne correspond à tes filtres.";$("hn").innerHTML=""}
+  $("hn").innerHTML=j.score+"<small>score poudreuse / 100</small>";neiger(j.score)}
+ else{$("h1").textContent="Aucune station";$("hs").textContent="Aucune station ouverte ne correspond à tes filtres.";$("hn").innerHTML="";neiger(0)}
  $("liste").innerHTML=L.map(function(s,n){var b=meilleur(s,E.j),i=choix[s.id]!=null?choix[s.id]:meilleur(s,jd[s.id]!=null?jd[s.id]:E.j),x=s.secteurs[b],j=x.jours[E.j];
   return'<li class="p'+Math.min(n+1,4)+(ferme(s)?" ferme":"")+'"><details data-id="'+s.id+'"'+(ouverts[s.id]?" open":"")+'><summary><span class="r">'+(n+1)+'</span><span><span class="nom">'+esc(s.nom)+'</span><br><span class="sous">'+esc(x.nom)+", "+x.alt+" m"+(x.fond!=null&&x.fond<60?", fond mince":"")+etat(s)+'</span></span><span class="v">'+cm(neige24(s,b,E.j))+' cm<small class="m">en 24 h</small></span><span class="v">'+cm(neige72(s,b,E.j))+' cm<small class="m">cumul 72 h</small></span><span class="v">'+motVis(j.vis)[0].toUpperCase()+motVis(j.vis).slice(1)+'<small class="m">visibilité</small></span><span class="dz">'+pastille(x.danger)+"<span>"+texteDanger(x.danger,j)+'</span></span><span class="v">'+duree(trajet(s))+"<small>"+(E.mode=="train"?"train et bus":"en voiture")+'</small></span><span class="sc" aria-label="score '+j.score+' sur 100">'+j.score+"<small>"+mot(j.score).toLowerCase()+'</small></span></summary><div class="det">'+detail(s,i)+"</div></details></li>"}).join("")||"<li>Aucune station avec ces filtres.</li>"}
 $("maj").textContent="Mis à jour "+date(D.genere,{weekday:"short",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"});
