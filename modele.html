@@ -124,7 +124,9 @@ function motVis(v){return v>=.7?"bonne":v>=.4?"moyenne":"mauvaise"}
 function motFond(h){return h==null?"inconnu":h>=100?"solide":h>=60?"correct":h>=30?"mince":"insuffisant"}
 var E={j:0,dep:lire("dep","la-sarraz"),mode:lire("mode","voiture"),reg:"",max:999,fer:false},choix={},ouverts={},jd={};
 if(!D.departs[E.dep])E.dep=Object.keys(D.departs)[0];
-function verdict(s){return s>=70?"Grosse journée de poudreuse":s>=45?"Belle poudreuse":s>=25?"Bonne poudreuse":s>=15?"Un peu de poudreuse":"Peu ou pas de poudreuse"}
+function verdict(s){return s>=70?"Moooonstre peuf":s>=45?"Ouh c'est deep":s>=25?"Y a de la peuf\u00a0!":s>=15?"Il a un peu neigé":"Pas de peuf "+jourDit(D.jours[E.j])}
+/* Le jour comme on le dit : aujo, demain, sinon mardi. */
+function jourDit(d){var a=function(n){return new Date(Date.now()+n*864e5).toLocaleDateString("sv-SE",{timeZone:"Europe/Zurich"})};return d==a(0)?"aujo":d==a(1)?"demain":date(d,{weekday:"long"})}
 function meilleur(s,j){var b=0;s.secteurs.forEach(function(x,i){if(x.jours[j].score>s.secteurs[b].jours[j].score)b=i});return b}
 function trajet(s){return s[E.mode][E.dep]}
 function ferme(s){return s.ouverture&&!s.ouverture.ouvert}
@@ -229,8 +231,8 @@ function rendre(){
   return'<button type="button" data-j="'+j+'" aria-pressed="'+(j==E.j)+'">'+date(d,{weekday:"short",day:"numeric",month:"short"})+"<b>"+m+"</b><small>"+mot(m).toLowerCase()+(j>3?", tendance":"")+"</small></button>"}).join("");
  var L=tri(E.j),o=L.filter(function(s){return!ferme(s)})[0],quand=date(D.jours[E.j],{weekday:"long",day:"numeric",month:"long"});
  $("hk").textContent=quand+", au départ de "+D.departs[E.dep];
- if(o){var i=meilleur(o,E.j),x=o.secteurs[i],j=x.jours[E.j];$("h1").textContent=j.score<15?"Pas de grosse neige":o.nom;
-  $("hs").textContent=(j.score<15?"Le moins mauvais choix : "+o.nom+", ":verdict(j.score)+" : ")+x.nom+", à "+duree(trajet(o))+". "+cm(neige24(o,i,E.j))+" cm de neige fraîche en 24 h, visibilité "+motVis(j.vis)+", danger d'avalanche "+(x.danger&&x.danger.degre?x.danger.degre+(j.danger_valable?"":" au dernier bulletin"):"inconnu")+".";
+ if(o){var i=meilleur(o,E.j),x=o.secteurs[i],j=x.jours[E.j];$("h1").textContent=verdict(j.score);
+  $("hs").textContent=(j.score<15?"Le moins mauvais choix : ":"Le meilleur choix : ")+(o.nom.indexOf(x.nom)<0?o.nom+", "+x.nom:o.nom)+", à "+duree(trajet(o))+". "+cm(neige24(o,i,E.j))+" cm de neige fraîche en 24 h, visibilité "+motVis(j.vis)+", danger d'avalanche "+(x.danger&&x.danger.degre?x.danger.degre+(j.danger_valable?"":" au dernier bulletin"):"inconnu")+".";
   $("hn").innerHTML=j.score+"<small>score poudreuse / 100</small>"}
  else{$("h1").textContent="Aucune station";$("hs").textContent="Aucune station ouverte ne correspond à tes filtres.";$("hn").innerHTML=""}
  $("liste").innerHTML=L.map(function(s,n){var b=meilleur(s,E.j),i=choix[s.id]!=null?choix[s.id]:meilleur(s,jd[s.id]!=null?jd[s.id]:E.j),x=s.secteurs[b],j=x.jours[E.j];
