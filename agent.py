@@ -35,7 +35,7 @@ MAGIC = "https://www.magicpass.ch/fr/stations/opening"
 PARAMS = {"rre150h0": "pluie", "rka150p0": "jour50", "rreq10p0": "jour10", "rreq90p0": "jour90", "tre200h0": "temp", "treq10h0": "temp10", "treq90h0": "temp90",
           "zprfr0hs": "zero", "fu3010h1": "rafale", "sre000h0": "soleil", "nprolohs": "bas", "npromths": "moyens"}
 JOURS = 6
-POIDS = dict(neige=45, qualite=35, visibilite=20)  # total 100, ensuite freiné par le fond de neige
+POIDS = dict(neige=40, vent=15, froid=10, conservation=10, visibilite=15, fond=10)  # total 100
 SEUILS = (5, 10, 20, 30)  # cm de neige en un jour, pour les probabilités
 AZIMUT = dict(N=0, NE=45, E=90, SE=135, S=180, SW=225, W=270, NW=315)
 DEGRES = {"low": 1, "moderate": 2, "considerable": 3, "high": 4, "very_high": 5}
@@ -139,27 +139,40 @@ def quantile(q, bas, milieu, haut):
 
 
 def probabilites(s, point, prev, jour):
-    """Chances d'atteindre chaque seuil de neige fraîche entre 0 h et 24 h ce jour-là.
+    """Neige fraîche des 24 h avant 9 h ce jour-là : chance d'atteindre chaque seuil, et répartition complète.
 
     200 scénarios : 40 quantités de précipitations fois 5 températures, tirées des fourchettes officielles.
+    Ces fourchettes sont données par jour civil : chaque heure suit celle de son jour.
     """
     dz = (point["alt"] - s["alt"]) * 0.0065
-    heures = [h for t, h in prev.items() if heure_ch(t).date() == jour and "temp" in h and "pluie" in h]
-    q = next((h for t, h in prev.items() if heure_ch(t).date() == jour and "jour90" in h and "jour50" in h), None)
-    if len(heures) < 20 or q is None:
-        return None
-    total = sum(h["pluie"] for h in heures)
+    jours = {jour - dt.timedelta(days=1): [], jour: []}
+    for t, h in sorted(prev.items()):
+        fin = heure_ch(t) - dt.timedelta(hours=1)  # la valeur de 10 h couvre 9 h à 10 h
+        if fin.date() in jours and "temp" in h and "pluie" in h:
+            jours[fin.date()].append((fin.hour, h))
+    fourchettes = {heure_ch(t).date(): h for t, h in prev.items() if "jour90" in h and "jour50" in h}
+    parts = []
+    for d, heures in jours.items():
+        dedans = [h for k, h in heures if (k < 9) == (d == jour)]
+        if len(dedans) < (9 if d == jour else 15) or d not in fourchettes:
+            return None
+        parts.append((sum(h["pluie"] for _, h in heures), len(heures), dedans, fourchettes[d]))
     cm = []
     for z in (-1.28, -0.52, 0, 0.52, 1.28):
-        ratio = 0
-        for h in heures:
-            ecart = max(0, h.get("temp90", h["temp"]) - h.get("temp10", h["temp"])) / 2.56
-            ratio += (h["pluie"] / total if total > 0 else 1 / len(heures)) * cm_par_mm(h["temp"] + dz + z * ecart)
-        cm += [ratio * quantile((k + 0.5) / 40, q.get("jour10", 0), q["jour50"], q["jour90"]) for k in range(40)]
+        neiges = []
+        for total, n, dedans, q in parts:
+            ratio = 0
+            for h in dedans:
+                ecart = max(0, h.get("temp90", h["temp"]) - h.get("temp10", h["temp"])) / 2.56
+                ratio += (h["pluie"] / total if total > 0 else 1 / n) * cm_par_mm(h["temp"] + dz + z * ecart)
+            neiges.append((ratio, q))
+        cm += [sum(r * quantile((k + 0.5) / 40, q.get("jour10", 0), q["jour50"], q["jour90"]) for r, q in neiges)
+               for k in range(40)]
     cm.sort()
     n = len(cm)
     return dict(p=[round(100 * sum(v >= x for v in cm) / n) for x in SEUILS],
-                q=[round(cm[int(n * r)], 1) for r in (0.1, 0.5, 0.9)])
+                q=[round(cm[int(n * r)], 1) for r in (0.1, 0.5, 0.9)],
+                c=[round(cm[min(n - 1, n * k // 20)], 1) for k in range(21)])
 
 
 # ---------- historique ----------
@@ -173,11 +186,11 @@ def charger_historique():
         else:
             with open(os.path.join(ICI, "site", "historique.json"), encoding="utf8") as f:
                 h = json.load(f)
-        if isinstance(h.get("runs"), list) and isinstance(h.get("secteurs"), dict):
+        if h.get("version") == 2 and isinstance(h.get("runs"), list) and isinstance(h.get("secteurs"), dict):
             return h
     except Exception as e:
         print("historique : nouveau départ,", e, file=sys.stderr)
-    return dict(runs=[], secteurs={})
+    return dict(version=2, runs=[], secteurs={})  # version 2 : neige de 9 h à 9 h
 
 
 def completer_historique(h, run, proba, aujourdhui):
@@ -193,7 +206,7 @@ def completer_historique(h, run, proba, aujourdhui):
         h["secteurs"][cle] = {j: v for j, v in h["secteurs"][cle].items() if j >= aujourdhui}
     utiles = sorted({p[0] for s in h["secteurs"].values() for v in s.values() for p in v})
     neuf = {a: b for b, a in enumerate(utiles)}
-    return dict(runs=[h["runs"][i] for i in utiles],
+    return dict(version=2, runs=[h["runs"][i] for i in utiles],
                 secteurs={c: {j: [[neuf[p[0]]] + p[1:] for p in v] for j, v in s.items()} for c, s in h["secteurs"].items()})
 
 
@@ -482,20 +495,24 @@ def evaluer(s, serie, mes, jour, maintenant):
     notes = {
         # Une grosse chute soufflée ou dégelée ne vaut plus que la moitié de ses points.
         "neige": borne(fraiche / 35) * (0.5 + 0.5 * min(calme, garde)),
-        "qualite": 0.4 * calme + 0.3 * froide + 0.3 * garde,
-        "visibilite": vis,
+        "vent": calme, "froid": froide, "conservation": garde, "visibilite": vis,
         "fond": 0.7 if fond is None else borne(fond / 100),
     }
-    # Le fond n'ajoute pas de points : il freine tout le reste s'il est trop mince pour couvrir les cailloux.
-    frein = 0.2 + 0.8 * borne((100 * notes["fond"] - 20) / 80)
-    score = (POIDS["neige"] * notes["neige"] + (POIDS["qualite"] * notes["qualite"] + POIDS["visibilite"] * vis) * reste) * frein
+    pts = {k: round(POIDS[k] * v) for k, v in notes.items()}
+    # Deux retraits, affichés tels quels : sans neige fraîche les autres critères comptent peu,
+    # et un fond trop mince ne couvre pas les cailloux.
+    autres = sum(v for k, v in pts.items() if k != "neige")
+    frein = 1 if fond is None else 0.2 + 0.8 * borne((fond - 20) / 40)
+    peu = round(autres * (1 - reste))
+    mince = round((pts["neige"] + autres - peu) * (1 - frein))
+    score = pts["neige"] + autres - peu - mince
     ech = (jour - heure_ch(maintenant).date()).days
     ecart = haute - basse
     conf = "bonne" if ech <= 1 and ecart < 15 else "moyenne" if ech <= 3 and ecart < 35 else "faible"
     r = lambda x: round(x, 1)
-    return dict(score=round(score), notes={k: r(10 * v) for k, v in notes.items()}, frein=round(frein, 2), fraiche24=r(tranches[0]),
+    return dict(score=score, points=pts, peu=peu, mince=mince, fraiche24=r(tranches[0]),
                 fraiche72=r(sum(tranches)), basse=round(basse), haute=round(haute), temp=round(tmoy), rafale=round(raf),
-                degel=degel, pluie=r(pluie), soleil=round(100 * vis), neige_journee=r(neige_ski), orient=conseil,
+                mesure=jour.isoformat() <= mesure_max, vis=round(vis, 2), neige_journee=r(neige_ski), orient=conseil,
                 creneau=f"{h0} h à {h0 + 3} h", confiance=conf)
 
 
@@ -537,7 +554,7 @@ def principal():
     out = []
     for s in cfg["stations"]:
         o = ouvertures.get(cle_nom(s["magic"]))
-        st = {k: s[k] for k in ("id", "nom", "region", "favori", "village", "arret", "voiture", "train", "lat", "lon")}
+        st = {k: s[k] for k in ("id", "nom", "region", "favori", "village", "arret", "voiture", "train", "lat", "lon", "webcam", "meteo")}
         st["ouverture"], st["secteurs"] = o, []
         for i, x in enumerate(s["secteurs"]):
             c = f'{s["id"]}/{i}'

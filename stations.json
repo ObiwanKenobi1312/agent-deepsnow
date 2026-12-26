@@ -65,7 +65,9 @@
     "la-sarraz": 151,
     "anzere": 0,
     "chermignon": 71
-   }
+   },
+   "webcam": "https://www.anzere.ch/tourisme-ski-spa/webcams-anzere-135.html",
+   "meteo": "https://www.meteosuisse.admin.ch/previsions-locales/anzere/1972.html"
   },
   {
    "id": "grimentz",
@@ -127,7 +129,9 @@
     "la-sarraz": 176,
     "anzere": 129,
     "chermignon": 102
-   }
+   },
+   "webcam": "https://www.valdanniviers.ch/fr/webcam-73.html",
+   "meteo": "https://www.meteosuisse.admin.ch/previsions-locales/grimentz/3961.html"
   },
   {
    "id": "zinal",
@@ -189,7 +193,9 @@
     "la-sarraz": 175,
     "anzere": 128,
     "chermignon": 101
-   }
+   },
+   "webcam": "https://www.valdanniviers.ch/fr/webcam-73.html",
+   "meteo": "https://www.meteosuisse.admin.ch/previsions-locales/zinal/3961.html"
   },
   {
    "id": "st-luc",
@@ -270,7 +276,9 @@
     "la-sarraz": 163,
     "anzere": 116,
     "chermignon": 89
-   }
+   },
+   "webcam": "https://www.stluc-chandolin.ch/fr/webcams",
+   "meteo": "https://www.meteosuisse.admin.ch/previsions-locales/st-luc/3961.html"
   },
   {
    "id": "vercorin",
@@ -332,7 +340,9 @@
     "la-sarraz": 157,
     "anzere": 103,
     "chermignon": 68
-   }
+   },
+   "webcam": "https://www.valais.ch/fr/lieux/val-danniviers/vercorin/webcams/cret-du-midi-panorama",
+   "meteo": "https://www.meteosuisse.admin.ch/previsions-locales/vercorin/3967.html"
   },
   {
    "id": "nax",
@@ -394,7 +404,9 @@
     "la-sarraz": 155,
     "anzere": 90,
     "chermignon": 85
-   }
+   },
+   "webcam": "https://www.valais.ch/fr/lieux/val-dherens/mase/webcams/mont-noble-nax-office-de-tourisme",
+   "meteo": "https://www.meteosuisse.admin.ch/previsions-locales/nax/1973.html"
   },
   {
    "id": "ovronnaz",
@@ -475,7 +487,9 @@
     "la-sarraz": 149,
     "anzere": 109,
     "chermignon": 111
-   }
+   },
+   "webcam": "https://www.ovronnaz.ch/webcams/",
+   "meteo": "https://www.meteosuisse.admin.ch/previsions-locales/ovronnaz/1911.html"
   },
   {
    "id": "evolene",
@@ -518,7 +532,9 @@
     "la-sarraz": 151,
     "anzere": 88,
     "chermignon": 86
-   }
+   },
+   "webcam": "https://www.valais.ch/fr/lieux/val-dherens/evolene/webcams/evolene-dent-blanche",
+   "meteo": "https://www.meteosuisse.admin.ch/previsions-locales/evolene/1983.html"
   },
   {
    "id": "marecottes",
@@ -580,7 +596,9 @@
     "la-sarraz": 112,
     "anzere": 100,
     "chermignon": 98
-   }
+   },
+   "webcam": "https://www.telemarecottes.ch/fr/infos-pratiques/webcams.htm",
+   "meteo": "https://www.meteosuisse.admin.ch/previsions-locales/les-marecottes/1923.html"
   },
   {
    "id": "torrent",
@@ -642,7 +660,9 @@
     "la-sarraz": 151,
     "anzere": 103,
     "chermignon": 77
-   }
+   },
+   "webcam": "https://www.valais.ch/fr/lieux/leukerbad-region/leukerbad/webcams/torrent-rinderhuette",
+   "meteo": "https://www.meteosuisse.admin.ch/previsions-locales/leukerbad/3954.html"
   },
   {
    "id": "lauchernalp",
@@ -723,7 +743,9 @@
     "la-sarraz": 185,
     "anzere": 142,
     "chermignon": 87
-   }
+   },
+   "webcam": "https://www.valais.ch/fr/lieux/loetschental-region/loetschental/webcams",
+   "meteo": "https://www.meteosuisse.admin.ch/previsions-locales/wiler-lotschen/3918.html"
   },
   {
    "id": "belalp",
@@ -785,7 +807,9 @@
     "la-sarraz": 149,
     "anzere": 120,
     "chermignon": 107
-   }
+   },
+   "webcam": "https://www.valais.ch/fr/lieux/blatten-belalp-region/blatten-belalp/webcams",
+   "meteo": "https://www.meteosuisse.admin.ch/previsions-locales/belalp/3914.html"
   },
   {
    "id": "saas-fee",
@@ -866,7 +890,9 @@
     "la-sarraz": 203,
     "anzere": 161,
     "chermignon": 129
-   }
+   },
+   "webcam": "https://www.saas-fee.ch/en/webcams",
+   "meteo": "https://www.meteosuisse.admin.ch/previsions-locales/saas-fee/3906.html"
   },
   {
    "id": "saas-almagell",
@@ -909,7 +935,9 @@
     "la-sarraz": 203,
     "anzere": 161,
     "chermignon": 129
-   }
+   },
+   "webcam": "https://www.feratel.com/en/webcams/switzerland/saas-almagell-heidbodme.html",
+   "meteo": "https://www.meteosuisse.admin.ch/previsions-locales/saas-almagell/3905.html"
   },
   {
    "id": "visperterminen",
@@ -952,7 +980,9 @@
     "la-sarraz": 153,
     "anzere": 135,
     "chermignon": 75
-   }
+   },
+   "webcam": "https://www.valais.ch/fr/lieux/region-visp-moosalp/visperterminen/webcams/bergstation-giwi",
+   "meteo": "https://www.meteosuisse.admin.ch/previsions-locales/visperterminen/3932.html"
   },
   {
    "id": "rosswald",
@@ -995,7 +1025,9 @@
     "la-sarraz": 180,
     "anzere": 130,
     "chermignon": 107
-   }
+   },
+   "webcam": "https://www.valais.ch/en/destinations/brig-simplon/rosswald/webcams/rosswald-fleschboden",
+   "meteo": "https://www.meteosuisse.admin.ch/previsions-locales/rosswald/3913.html"
   },
   {
    "id": "diablerets",
@@ -1038,7 +1070,9 @@
     "la-sarraz": 125,
     "anzere": 146,
     "chermignon": 144
-   }
+   },
+   "webcam": "https://www.tvgd.ch/en-US/webcams/",
+   "meteo": "https://www.meteosuisse.admin.ch/previsions-locales/les-diablerets/1865.html"
   },
   {
    "id": "glacier3000",
@@ -1119,7 +1153,9 @@
     "la-sarraz": 145,
     "anzere": 162,
     "chermignon": 160
-   }
+   },
+   "webcam": "https://www.glacier3000.ch/fr/information/webcams",
+   "meteo": "https://www.meteosuisse.admin.ch/previsions-locales/les-diablerets/1865.html"
   },
   {
    "id": "villars",
@@ -1200,7 +1236,9 @@
     "la-sarraz": 102,
     "anzere": 125,
     "chermignon": 123
-   }
+   },
+   "webcam": "https://www.tvgd.ch/en-US/webcams/",
+   "meteo": "https://www.meteosuisse.admin.ch/previsions-locales/villars-sur-ollon/1884.html"
   },
   {
    "id": "leysin",
@@ -1262,7 +1300,9 @@
     "la-sarraz": 95,
     "anzere": 143,
     "chermignon": 114
-   }
+   },
+   "webcam": "https://www.tele-leysin-mosses.ch/WEBCAM-Pistes-de-ski-Leysin-Les-Mosses-La-L%C3%A9cherette",
+   "meteo": "https://www.meteosuisse.admin.ch/previsions-locales/leysin/1854.html"
   },
   {
    "id": "rochers-de-naye",
@@ -1305,7 +1345,9 @@
     "la-sarraz": 115,
     "anzere": 149,
     "chermignon": 147
-   }
+   },
+   "webcam": "https://mob.roundshot.com/rochersdenaye/",
+   "meteo": "https://www.meteosuisse.admin.ch/previsions-locales/montreux/1820.html"
   },
   {
    "id": "moleson",
@@ -1348,7 +1390,9 @@
     "la-sarraz": 146,
     "anzere": 231,
     "chermignon": 229
-   }
+   },
+   "webcam": "https://fribourg.ch/fr/la-gruyere/webcams/moleson-sommet/",
+   "meteo": "https://www.meteosuisse.admin.ch/previsions-locales/moleson-sur-gruyeres/1663.html"
   },
   {
    "id": "charmey",
@@ -1391,7 +1435,9 @@
     "la-sarraz": 145,
     "anzere": 203,
     "chermignon": 227
-   }
+   },
+   "webcam": "https://fribourg.ch/fr/la-gruyere/webcams/charmey-sommet-de-vounetz/",
+   "meteo": "https://www.meteosuisse.admin.ch/previsions-locales/charmey-gruyere/1637.html"
   },
   {
    "id": "jaun",
@@ -1434,7 +1480,9 @@
     "la-sarraz": 159,
     "anzere": 260,
     "chermignon": 172
-   }
+   },
+   "webcam": "https://fribourg.ch/fr/la-gruyere/webcams/jaun/",
+   "meteo": "https://www.meteosuisse.admin.ch/previsions-locales/jaun/1656.html"
   },
   {
    "id": "schwarzsee",
@@ -1477,7 +1525,9 @@
     "la-sarraz": 154,
     "anzere": 240,
     "chermignon": 207
-   }
+   },
+   "webcam": "https://www.kaisereggbahnen-schwarzsee.ch/webcams-fr/",
+   "meteo": "https://www.meteosuisse.admin.ch/previsions-locales/schwarzsee/1716.html"
   },
   {
    "id": "ste-croix",
@@ -1520,7 +1570,9 @@
     "la-sarraz": 92,
     "anzere": 213,
     "chermignon": 215
-   }
+   },
+   "webcam": "https://www.skiinfo.fr/jura/ste-croix-les-rasses/webcams",
+   "meteo": "https://www.meteosuisse.admin.ch/previsions-locales/les-rasses/1452.html"
   },
   {
    "id": "la-dole",
@@ -1563,7 +1615,9 @@
     "la-sarraz": 118,
     "anzere": 203,
     "chermignon": 201
-   }
+   },
+   "webcam": "https://www.windfinder.com/webcams/la_dole",
+   "meteo": "https://www.meteosuisse.admin.ch/previsions-locales/st-cergue/1264.html"
   },
   {
    "id": "gstaad",
@@ -1606,7 +1660,9 @@
     "la-sarraz": 150,
     "anzere": 198,
     "chermignon": 196
-   }
+   },
+   "webcam": "https://www.feratel.com/en/webcams/switzerland/rougemont-gstaad.html",
+   "meteo": "https://www.meteosuisse.admin.ch/previsions-locales/rougemont/1659.html"
   },
   {
    "id": "hasliberg",
@@ -1687,7 +1743,9 @@
     "la-sarraz": 248,
     "anzere": 265,
     "chermignon": 203
-   }
+   },
+   "webcam": "https://www.skiinfo.fr/oberland-bernois/meiringen-hasliberg/webcams",
+   "meteo": "https://www.meteosuisse.admin.ch/previsions-locales/hasliberg-wasserwendi/6084.html"
   },
   {
    "id": "melchsee-frutt",
@@ -1749,7 +1807,9 @@
     "la-sarraz": 225,
     "anzere": 325,
     "chermignon": 263
-   }
+   },
+   "webcam": "https://www.luzern.com/fr/webcam/melchsee-frutt",
+   "meteo": "https://www.meteosuisse.admin.ch/previsions-locales/melchsee-frutt/6068.html"
   },
   {
    "id": "sorenberg",
@@ -1792,7 +1852,9 @@
     "la-sarraz": 202,
     "anzere": 235,
     "chermignon": 225
-   }
+   },
+   "webcam": "https://www.feratel.com/en/webcams/switzerland/soerenberg-rothorn-eisee.html",
+   "meteo": "https://www.meteosuisse.admin.ch/previsions-locales/sorenberg/6174.html"
   }
  ]
 }
