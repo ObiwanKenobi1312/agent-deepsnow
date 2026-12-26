@@ -13,7 +13,7 @@ import urllib.request
 
 ICI = os.path.dirname(os.path.abspath(__file__))
 # Réglages : à partir de quand on parle de grosse peuf.
-CM_24H, CM_72H, SCORE_MIN, JOURS_MAX, ECART = 50, 80, 50, 3, 3
+CM_24H, CM_72H, SCORE_MIN, JOURS_MAX, ECART = 50, 80, 35, 3, 3
 JOURS = ["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"]
 MOIS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"]
 
