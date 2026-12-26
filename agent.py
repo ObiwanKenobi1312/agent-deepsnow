@@ -16,6 +16,7 @@ import re
 import shutil
 import sys
 import unicodedata
+import urllib.error
 import urllib.request
 
 try:
@@ -38,6 +39,10 @@ PARAMS = {"rre150h0": "pluie", "rka150p0": "jour50", "rreq10p0": "jour10", "rreq
 JOURS = 6
 NOTES = dict(vent=15, froid=10, conservation=10, visibilite=15, fond=10)  # note maximale de chaque condition
 PART = dict(vent=5, visibilite=10, froid=5, conservation=8, fond=7)  # points ajoutés ou retirés au plus
+# Poids de la neige des dernières 24 h, de la veille et de l'avant-veille : (abîmée, bien conservée).
+AGE = ((1, 1), (0.5, 1), (0.25, 0.75))
+NEIGE_MAX = 50  # cm, une fois ces poids appliqués, qui donnent le maximum de points
+DELAIS = 4  # jours d'avance suivis dans suivi.json
 SEUILS = (5, 10, 20, 30)  # cm de neige en un jour, pour les probabilités
 AZIMUT = dict(N=0, NE=45, E=90, SE=135, S=180, SW=225, W=270, NW=315)
 DEGRES = {"low": 1, "moderate": 2, "considerable": 3, "high": 4, "very_high": 5}
@@ -129,6 +134,16 @@ def ensoleillement(aspect, heure, pente=30, lat=46.3, jour=1):
     return max(0.0, sh * math.cos(p) + ch * math.sin(p) * math.cos(az - math.radians(AZIMUT[aspect])))
 
 
+def soleil_mesure(t, reflechi):
+    """Part de soleil (0 à 1) d'après la lumière renvoyée par la neige (W/m2), comparée à celle d'un ciel clair."""
+    h = heure_ch(t - dt.timedelta(minutes=15))  # moyenne des 30 minutes précédentes
+    sh = ensoleillement("S", h.hour + h.minute / 60, pente=0, jour=h.timetuple().tm_yday)
+    if sh < 0.08:
+        return 0.0
+    clair = 0.8 * 1098 * sh * math.exp(-0.057 / sh)  # ciel clair (formule de Haurwitz), neige qui renvoie 80 %
+    return borne((reflechi / clair - 0.35) / 0.45)
+
+
 def quantile(q, bas, milieu, haut):
     """Pluie journalière au rang q (0 à 1), tracée entre les valeurs 10 %, centrale et 90 % de MétéoSuisse."""
     bas, haut = min(bas, milieu), max(haut, milieu)
@@ -210,6 +225,59 @@ def completer_historique(h, run, proba, aujourdhui):
     neuf = {a: b for b, a in enumerate(utiles)}
     return dict(version=2, runs=[h["runs"][i] for i in utiles],
                 secteurs={c: {j: [[neuf[p[0]]] + p[1:] for p in v] for j, v in s.items()} for c, s in h["secteurs"].items()})
+
+
+# ---------- suivi des erreurs ----------
+def charger_suivi():
+    """Prévisions passées et mesures de la saison, reprises de la page déjà publiée ou du dernier lancement local.
+
+    Absent : nouveau départ. Toute autre panne arrête la mise à jour, sinon la publication effacerait la saison.
+    """
+    depot = os.environ.get("GITHUB_REPOSITORY")
+    try:
+        if depot:
+            qui, nom = depot.split("/")
+            return lire_json(f"https://{qui.lower()}.github.io/{nom}/suivi.json")
+        with open(os.path.join(ICI, "site", "suivi.json"), encoding="utf8") as f:
+            return json.load(f)
+    except FileNotFoundError:
+        return {}
+    except urllib.error.HTTPError as e:
+        if e.code == 404:
+            return {}
+        raise
+
+
+def completer_suivi(suivi, proba, mesures, aujourdhui):
+    """Pour chaque secteur et chaque jour : [cm mesurés, cm prévus 1, 2, 3 et 4 jours avant] (neige en 24 h).
+
+    La dernière prévision de la journée remplace les précédentes. Hors stations SLF à plus de 25 km.
+    """
+    for cle, jours in proba.items():
+        if mesures[cle]["distance"] > 25:
+            continue
+        s = suivi.setdefault(cle, {})
+        for j, p in jours.items():
+            avance = (dt.date.fromisoformat(j) - aujourdhui).days
+            if p and 1 <= avance <= DELAIS:
+                s.setdefault(j, [None] * (DELAIS + 1))[avance] = p["q"][1]
+        for j, v in mesures[cle]["neige"].items():
+            if j in s and v is not None:
+                s[j][0] = v
+    limite = (aujourdhui - dt.timedelta(days=300)).isoformat()  # une saison
+    return {c: {j: v for j, v in s.items() if j >= limite} for c, s in suivi.items()}
+
+
+def bilan_suivi(suivi):
+    """Erreur moyenne par délai, les jours où au moins 5 cm étaient prévus ou sont tombés."""
+    out = []
+    for a in range(1, DELAIS + 1):
+        cas = [(j, v[a] - v[0]) for s in suivi.values() for j, v in s.items()
+               if v[0] is not None and v[a] is not None and max(v[0], v[a]) >= 5]
+        out.append(dict(avance=a, jours=len({j for j, _ in cas}), cas=len(cas),
+                        erreur=round(sum(abs(e) for _, e in cas) / len(cas), 1) if cas else None,
+                        biais=round(sum(e for _, e in cas) / len(cas), 1) if cas else None))
+    return out
 
 
 # ---------- collecte ----------
@@ -315,7 +383,7 @@ def charger_mesures(secteurs):
         besoin |= {plates[0], vents[0]}
     def serie(c):
         try:
-            return [(iso(m["measure_date"]), m.get("TA_30MIN_MEAN"), m.get("VW_30MIN_MAX"))
+            return [(iso(m["measure_date"]), m.get("TA_30MIN_MEAN"), m.get("VW_30MIN_MAX"), m.get("RSWR_30MIN_MEAN"))
                     for m in lire_json(IMIS + f"station/{c}/measurements?period_in_days=3")]
         except Exception as e:
             print("mesures", c, ":", e, file=sys.stderr)
@@ -324,8 +392,9 @@ def charger_mesures(secteurs):
         series = dict(zip(sorted(besoin), ex.map(serie, sorted(besoin))))
     for cle, m in out.items():
         dz = (stations[m["plate"]]["elevation"] - secteurs[cle]["alt"]) * 0.0065
-        m["temp"] = [(t, ta + dz) for t, ta, _ in series[m["plate"]] if ta is not None]
-        m["rafales"] = [(t, v * 3.6) for t, _, v in series[m["vent"]] if v is not None]
+        m["temp"] = [(t, ta + dz) for t, ta, _, _ in series[m["plate"]] if ta is not None]
+        m["rafales"] = [(t, v * 3.6) for t, _, v, _ in series[m["vent"]] if v is not None]
+        m["soleil"] = [(t, soleil_mesure(t, r)) for t, _, _, r in series[m["plate"]] if r is not None]
     return out
 
 
@@ -421,18 +490,20 @@ def fusion_horaire(s, point, prev, mes, maintenant):
         out[t] = dict(temp=temp, neige=h["pluie"] * r, bas10=petit * r, haut90=max(grand, h["pluie"]) * r, pluie=h["pluie"] if temp > 1 else 0,
                       rafale=h.get("rafale", 0), prevue=h.get("rafale"), soleil=h.get("soleil", 0) / 60,
                       vis=visibilite(h.get("soleil", 0) / 60, h.get("bas"), h.get("moyens"), h["pluie"]))
-    # Passé : température et vent mesurés, moyennes sur l'heure.
-    vus = collections.defaultdict(lambda: [[], []])
-    for i, serie in enumerate((mes["temp"], mes["rafales"])):
+    # Passé : température, vent et soleil mesurés, moyennes sur l'heure.
+    vus = collections.defaultdict(lambda: [[], [], []])
+    for i, serie in enumerate((mes["temp"], mes["rafales"], mes["soleil"])):
         for t, v in serie:
             if t <= maintenant:
                 vus[t.replace(minute=0, second=0, microsecond=0)][i].append(v)
-    for t, (ts, vs) in vus.items():
+    for t, (ts, vs, ss) in vus.items():
         h = out.setdefault(t, dict(temp=None, neige=0, bas10=0, haut90=0, pluie=0, rafale=0, prevue=None, soleil=0, vis=None))
         if ts:
             h["temp"] = sum(ts) / len(ts)
         if vs:
             h["rafale"] = max(vs)
+        if ss:
+            h["soleil"] = sum(ss) / len(ss)
     return {t: h for t, h in sorted(out.items()) if h["temp"] is not None}
 
 
@@ -499,10 +570,12 @@ def evaluer(s, serie, mes, jour, maintenant):
         "fond": 0.7 if fond is None else borne(fond / 100),
     }
     pts = {k: round(NOTES[k] * v) for k, v in notes.items()}
-    # La neige donne jusqu'à 65 points, atteints à 60 cm en 72 h. Chaque condition en ajoute ou en retire
+    # La neige donne jusqu'à 65 points. Celle des jours d'avant compte selon sa
+    # conservation : hier de 50 à 100 %, avant-hier de 25 à 75 %. Chaque condition en ajoute ou en retire
     # au plus PART, dans la même proportion que la neige ; une condition moyenne vaut 0.
     # La page refait ce calcul avec la moyenne des prévisions (fonction recalcul).
-    n = min(1, sum(tranches) / 60)
+    garde = pts["conservation"] / NOTES["conservation"]
+    n = min(1, sum((a + (b - a) * garde) * v for (a, b), v in zip(AGE, tranches)) / NEIGE_MAX)
     arrondi = lambda v: math.floor(v + 0.5)
     score = arrondi(65 * n) + sum(arrondi(n * PART[k] * (2 * pts[k] / NOTES[k] - 1)) for k in PART)
     ech = (jour - heure_ch(maintenant).date()).days
@@ -550,6 +623,7 @@ def principal():
     jours = [premier + dt.timedelta(days=k) for k in range(JOURS)]
     proba = {c: {j.isoformat(): probabilites(s, pt[c], prev[pt[c]["id"]], j) for j in jours} for c, s in secteurs.items()}
     histo = completer_historique(charger_historique(), run.isoformat(), proba, local.date().isoformat())
+    suivi = completer_suivi(charger_suivi(), proba, mesures, local.date())
     out = []
     for s in cfg["stations"]:
         o = ouvertures.get(cle_nom(s["magic"]))
@@ -568,13 +642,15 @@ def principal():
         out.append(st)
     donnees = dict(genere=maintenant.isoformat(), prevision=run.isoformat(), jours=[j.isoformat() for j in jours],
                    departs=cfg["departs"], avertissements=avertissements, stations=out,
-                   seuils=SEUILS, historique=histo)
+                   seuils=SEUILS, historique=histo, suivi=bilan_suivi(suivi))
     os.makedirs(os.path.join(ICI, "site"), exist_ok=True)
     texte = json.dumps(donnees, ensure_ascii=False, separators=(",", ":"))
     with open(os.path.join(ICI, "site", "donnees.json"), "w", encoding="utf8") as f:
         f.write(texte)
     with open(os.path.join(ICI, "site", "historique.json"), "w", encoding="utf8") as f:
         json.dump(histo, f, separators=(",", ":"))
+    with open(os.path.join(ICI, "site", "suivi.json"), "w", encoding="utf8") as f:
+        json.dump(suivi, f, separators=(",", ":"))
     with open(os.path.join(ICI, "modele.html"), encoding="utf8") as f:
         page = f.read()
     with open(os.path.join(ICI, "site", "index.html"), "w", encoding="utf8") as f:
