@@ -459,7 +459,8 @@ def lire_danger(b):
                           min=z.get("lowerBound"), max=z.get("upperBound")))
     return dict(degre=DEGRES[pire["mainValue"]] if pire else None, nuance={"plus": "+", "minus": "-", "neutral": "="}.get(sub, ""),
                 problemes=probl, publie=b.get("publicationTime"), debut=b["validTime"]["startTime"],
-                fin=b["validTime"]["endTime"], region=(b.get("regions") or [{}])[0].get("name", ""))
+                fin=b["validTime"]["endTime"], region=(b.get("regions") or [{}])[0].get("name", ""),
+                id=(b.get("regions") or [{}])[0].get("regionID", ""))
 
 
 def cfg_magic():

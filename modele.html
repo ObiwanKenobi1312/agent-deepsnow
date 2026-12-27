@@ -38,7 +38,7 @@ input[type=checkbox]{width:18px;height:18px;accent-color:var(--n)}
 .av{border:2px solid var(--n);padding:12px 16px;margin:0 0 18px;font-weight:600}
 ol{list-style:none;margin:0;padding:0}
 li>details{border-top:1px solid var(--l)}ol>li:last-child details{border-bottom:1px solid var(--n)}
-.tete,li>details>summary{display:grid;grid-template-columns:46px minmax(0,1fr) 206px 96px 166px 88px 84px;gap:14px;align-items:center}
+.tete,li>details>summary{display:grid;grid-template-columns:46px minmax(0,1fr) 88px 96px 166px 88px 84px;gap:14px;align-items:center}
 li>details>summary{padding:12px 0;cursor:pointer;list-style:none}
 .tete{color:var(--g);font-size:14px;padding:0 0 8px;border-bottom:1px solid var(--n)}.tete span:last-child{text-align:right}
 summary::-webkit-details-marker{display:none}
@@ -48,7 +48,6 @@ summary:hover{background:var(--f)}
 .sous{font-size:15px;color:var(--g)}
 .v{font:600 21px/1.1 var(--t)}.v small{display:block;font:14px/1.3 system-ui,sans-serif;color:var(--g)}
 .sc{font:italic 800 44px/1 var(--t);text-align:right}.sc small{display:block;font:14px/1.3 system-ui,sans-serif;color:var(--g);margin-top:2px}.v small.m,.mm{display:none}
-.nj{display:grid;grid-template-columns:repeat(3,auto);justify-content:space-between;gap:8px}.nj>span:not(:first-child){color:var(--g)}
 .d{display:inline-grid;place-items:center;min-width:42px;height:32px;padding:0 6px;font:800 21px/1 var(--t);border:1px solid var(--n);color:var(--n)}
 .d1{background:#ccff66}.d2{background:#ffff00}.d3{background:#ff9900}.d4{background:#f00;color:#fff}.d5{background:#7a0000;color:#fff}.d0{background:#fff}
 .dz{display:flex;gap:9px;align-items:center;font-size:14px;line-height:1.25;color:var(--g)}
@@ -101,7 +100,7 @@ footer h2{font:italic 800 40px/1 var(--t);text-transform:uppercase;margin:0 0 14
  .hero .n{font-size:60px;margin-top:18px}.tete{display:none}
  li>details>summary{grid-template-columns:34px repeat(2,minmax(0,1fr)) 76px;gap:10px 10px}.r{font-size:29px}
  summary>span:nth-child(2){grid-column:2/4}summary .sc{grid-column:4;grid-row:1;font-size:40px}
- summary .nj{grid-column:2/5;justify-content:start;gap:22px}summary .v:nth-child(4){grid-column:2}summary .dz{grid-column:3/5}summary .v:nth-child(6){grid-column:2/5}
+ summary .v:nth-child(3){grid-area:2/2}summary .v:nth-child(4){grid-area:2/3/auto/5}summary .v:nth-child(6){grid-area:3/2}summary .dz{grid-area:3/3/auto/5}
  .v small.m{display:block}.mm{display:inline}.jd button{font-size:15px}
  .det{padding-left:0;grid-template-columns:minmax(0,1fr)}.bas{grid-template-columns:minmax(0,1fr)}.courbe text{font-size:17px}.courbe .v{font-size:29px}.phr b{font-size:21px}
 }
@@ -116,7 +115,7 @@ footer h2{font:italic 800 40px/1 var(--t);text-transform:uppercase;margin:0 0 14
 <label>Trajet maximum<select id="max"><option value="999">Sans limite</option><option value="60">1 h</option><option value="90">1 h 30</option><option value="120">2 h</option><option value="180">3 h</option></select></label>
 <label class="c"><input type="checkbox" id="fer">Cacher les stations fermées</label></div>
 <p class="note">Clique sur une station pour voir le détail. Le danger d'avalanche n'entre pas dans le score. La neige d'un jour est celle tombée entre 9 h la veille et 9 h ce matin-là.</p>
-<div class="tete" aria-hidden="true"><span>Rang</span><span>Station</span><span>Neige par jour</span><span>Visibilité</span><span>Avalanche</span><span>Trajet</span><span>Score</span></div>
+<div class="tete" aria-hidden="true"><span>Rang</span><span>Station</span><span>Neige 24 h</span><span>Visibilité</span><span>Avalanche</span><span>Trajet</span><span>Score</span></div>
 <ol id="liste"></ol></main>
 <footer><div class="w"><h2>Avant de sortir des pistes</h2>
 <p>Un score élevé ne dit rien de la stabilité. Les jours de forte neige sont souvent les plus dangereux. Lis le <a href="https://www.slf.ch/fr/bulletin-davalanches-et-situation-nivologique/">bulletin du SLF</a>, prépare avec la méthode 3x3 sur <a href="https://whiterisk.ch/fr">White Risk</a>, pars avec DVA, pelle, sonde et airbag, et décide sur place. Un cours du CAS ou une journée avec un guide complète bien l'entraînement.</p>
@@ -143,7 +142,7 @@ function motVis(v){return v>=.7?"bonne":v>=.4?"moyenne":"mauvaise"}
 function motFond(h){return h==null?"inconnu":h>=100?"solide":h>=60?"correct":h>=30?"mince":"insuffisant"}
 var E={j:0,dep:lire("dep","la-sarraz"),mode:lire("mode","voiture"),reg:"",max:999,fer:false},choix={},ouverts={},jd={};
 if(!D.departs[E.dep])E.dep=Object.keys(D.departs)[0];
-function verdict(s){return s>=92?"Légendaire":s>=70?"Moooonstre peuf":s>=45?"C'est peuf land":s>=25?"Pow day":s>=15?"Petite couche":"Pas de peuf "+jourDit(D.jours[E.j])}
+function verdict(s){return s>=92?"Légendaire":s>=70?"Moooonstre peuf":s>=45?"Peuf land":s>=25?"Pow day":s>=15?"Petite couche":"Pas de peuf "+jourDit(D.jours[E.j])}
 /* Le jour comme on le dit : aujo, demain, sinon mardi. */
 function jourDit(d){var a=function(n){return new Date(Date.now()+n*864e5).toLocaleDateString("sv-SE",{timeZone:"Europe/Zurich"})};return d==a(0)?"aujo":d==a(1)?"demain":date(d,{weekday:"long"})}
 function meilleur(s,j){var b=0;s.secteurs.forEach(function(x,i){if(x.jours[j].score>s.secteurs[b].jours[j].score)b=i});return b}
@@ -155,9 +154,11 @@ function interet(s,j){var t=trajet(s),sc=s.secteurs[meilleur(s,j)].jours[j].scor
   -Math.max(0,Math.min(t,seuil[1])-seuil[0])/10-Math.max(0,t-seuil[1])/4-(ferme(s)?1000:0)}
 function tri(j){return D.stations.filter(function(s){var t=trajet(s);return(!E.reg||s.region==E.reg)&&(E.max==999||(t!=null&&t<=E.max))&&!(E.fer&&ferme(s))})
  .sort(function(a,b){return interet(b,j)-interet(a,j)})}
+function maj(s){return s[0].toUpperCase()+s.slice(1)}
 function pastille(d){return '<span class="d d'+(d&&d.degre||0)+'">'+(d&&d.degre?d.degre+esc(d.nuance):"?")+"</span>"}
 /* Le degré n'est montré que pour un jour couvert par le bulletin. Pour les autres : quand il sera connu (la veille vers 17 h),
-   ou un renvoi au SLF si ce bulletin est déjà sorti et pas encore repris ici. Jamais le degré d'un autre jour à sa place. */
+   ou un renvoi au SLF si ce bulletin est déjà sorti et pas encore repris ici. Jamais le degré d'un autre jour à sa place :
+   la fiche rappelle celui du dernier bulletin en gris, sans pastille, après le nom de son jour. */
 function jourSuisse(t){return new Date(t).toLocaleDateString("sv-SE",{timeZone:"Europe/Zurich"})}
 function sortie(k){var v=jourSuisse(+new Date(D.jours[k]+"T12:00:00Z")-864e5),a=jourSuisse(Date.now()),h=+new Date().toLocaleTimeString("sv-SE",{timeZone:"Europe/Zurich"}).slice(0,2);
  return v>a?date(v,{weekday:"long"})+" vers 17 h":v==a&&h<17?"aujourd'hui vers 17 h":""}
@@ -172,7 +173,7 @@ function jourVu(s){return jd[s.id]!=null?jd[s.id]:E.j}
 function lieuVu(s){return choix[s.id]!=null?choix[s.id]:meilleur(s,jourVu(s))}
 /* Ligne d'une station ; elle suit le jour et l'endroit de la fiche ouverte. */
 function resume(s,n){var k=jourVu(s),i=lieuVu(s),x=s.secteurs[i],j=x.jours[k];
- return'<span class="r">'+(n+1)+'</span><span><span class="nom">'+esc(s.nom)+'</span><br><span class="sous">'+esc(x.nom)+", "+x.alt+" m"+(x.fond!=null&&x.fond<60?", fond mince":"")+etat(s)+'</span></span><span class="v nj">'+tranches(s,i,k).map(function(v,n){return"<span>"+v+" cm<small>"+nomJour(k,n)+"</small></span>"}).join("")+'</span><span class="v">'+visibilite(j)[0].toUpperCase()+visibilite(j).slice(1)+'<small class="m">visibilité</small></span><span class="dz">'+pastille(j.danger_valable?x.danger:null)+"<span>"+dangerVu(x.danger,j,k)+'</span></span><span class="v">'+duree(trajet(s))+"<small>"+(E.mode=="train"?"train et bus":"en voiture")+'</small></span><span class="sc" aria-label="score '+j.score+' sur 100">'+j.score+"<small>"+mot(j.score).toLowerCase()+'</small></span>'}
+ return'<span class="r">'+(n+1)+'</span><span><span class="nom">'+esc(s.nom)+'</span><br><span class="sous">'+esc(x.nom)+", "+x.alt+" m"+(x.fond!=null&&x.fond<60?", fond mince":"")+etat(s)+'</span></span><span class="v">'+cm(neige24(s,i,k))+' cm<small class="m">en 24 h</small></span><span class="v">'+visibilite(j)[0].toUpperCase()+visibilite(j).slice(1)+'<small class="m">visibilité</small></span><span class="dz">'+pastille(j.danger_valable?x.danger:null)+"<span>"+dangerVu(x.danger,j,k)+'</span></span><span class="v">'+duree(trajet(s))+"<small>"+(E.mode=="train"?"train et bus":"en voiture")+'</small></span><span class="sc" aria-label="score '+j.score+' sur 100">'+j.score+"<small>"+mot(j.score).toLowerCase()+'</small></span>'}
 function montrer(f){var s=D.stations.find(function(x){return x.id==f.dataset.id});
  f.querySelector("summary").innerHTML=resume(s,+f.querySelector(".r").textContent-1);f.querySelector(".det").innerHTML=detail(s,lieuVu(s))}
 function detail(s,i){var k=jourVu(s),x=s.secteurs[i],j=x.jours[k],d=x.danger,jour=date(D.jours[k],{weekday:"long",day:"numeric"}),
@@ -186,11 +187,11 @@ function detail(s,i){var k=jourVu(s),x=s.secteurs[i],j=x.jours[k],d=x.danger,jou
  return'<div class="jd" role="group" aria-label="Jour">'+D.jours.map(function(q,m){return'<button type="button" data-id="'+s.id+'" data-d="'+m+'" aria-pressed="'+(m==k)+'">'+date(q,{weekday:"short",day:"numeric"})+"<b>"+(choix[s.id]!=null?x:s.secteurs[meilleur(s,m)]).jours[m].score+"</b></button>"}).join("")+"</div>"+
  (s.secteurs.length>1?'<div class="sct">'+s.secteurs.map(function(y,m){return'<button type="button" data-s="'+s.id+'" data-k="'+m+'" aria-pressed="'+(m==i)+'">'+esc(y.nom)+" : "+y.jours[k].score+"</button>"}).join("")+"</div>":"")+
  '<div><h3>Score</h3><p class="gros">'+j.score+" <small>sur 100, "+mot(j.score).toLowerCase()+'</small></p><div class="jug">'+
- barreJuge("Neige",tranches(s,i,k).reduce(function(a,b){return a+b})+" cm en 72 h",j.neige,65)+
+ barreJuge("Neige",neige72(s,i,k)+" cm en 72 h",j.neige,65)+
  L.map(function(l){return barreJuge(l[1],l[2],j.pt[l[0]],10)}).join("")+"</div></div>"+
  "<div><h3>Neige fraîche</h3>"+fraiche(s,i,k)+"</div>"+
  '<div class="bas"><div><h3>Météo</h3><p>'+(j.ciel?esc(j.ciel):"Temps prévu : "+RIEN)+"."+(j.creneau?"</p><p>Le meilleur moment : "+esc(j.creneau)+".":"")+"</p><p>Jette un œil à la "+lien(s.webcam,"webcam")+" et à "+lien(s.meteo,"MétéoSuisse")+".</p></div>"+
- "<div><h3>Avalanche</h3>"+(d&&d.degre?(j.danger_valable?"<p>"+pastille(d)+" Danger "+DEG[d.degre]+(pb?" : "+pb:"")+".</p><p>":"<p>"+(sortie(k)?"Le danger de "+jour+" sera connu "+sortie(k)+", quand le SLF publie son bulletin.":"Le bulletin pour "+jour+" est sur le site du SLF.")+"</p><p>")+lien("https://whiterisk.ch/fr/conditions","Lis le bulletin")+" avant de sortir.</p>":"<p>Pas d'information disponible ici. Consulte "+lien("https://whiterisk.ch/fr/conditions","White Risk")+".</p>")+"</div>"+
+ "<div><h3>Avalanche</h3>"+(d&&d.degre?(j.danger_valable?"<p>"+pastille(d)+" Danger "+DEG[d.degre]+(pb?" : "+pb:"")+".</p><p>":"<p>"+maj(jour)+" : "+(sortie(k)?"connu "+sortie(k):"voir le bulletin")+'.<br><span class="sous">'+maj(date(d.fin,{weekday:"long",day:"numeric"}))+" : "+d.degre+esc(d.nuance)+", "+DEG[d.degre]+".</span></p><p>")+lien("https://whiterisk.ch/fr/conditions/bulletin"+(d.id?"?regionId="+encodeURIComponent(d.id):""),"Lis le bulletin")+" avant de sortir.</p>":"<p>Pas d'information disponible ici. Consulte "+lien("https://whiterisk.ch/fr/conditions","White Risk")+".</p>")+"</div>"+
  "<div><h3>Accès</h3><p>"+esc(s.village)+", "+duree(trajet(s))+(E.mode=="train"?" en train et bus":" en voiture")+". "+(!o?"Ouverture : "+RIEN:o.ouvert?(o.inst?o.inst[0]+" installations ouvertes sur "+o.inst[1]:"Station ouverte"):esc(o.texte))+".</p><p>"+lien("https://www.google.com/maps/dir/?api=1&destination="+s.lat+","+s.lon,"Itinéraire")+" ou "+lien(carte,"carte des pentes")+".</p></div></div>"+
  '<details class="plus"><summary>Plus d\'infos</summary><p>'+esc(x.nom)+", "+x.alt+" m. Fourchette sur 72 h : "+j.basse+" à "+Math.max(j.haute,Math.round(j.fraiche72))+" cm. Neige la mieux conservée : "+or(j.orient)+". Fond : "+(x.fond==null?RIEN:x.fond+" cm sous la neige récente")+(x.fond_bas!=null?", "+x.fond_bas+" cm au sol vers "+x.bas+" m":"")+". "+foret(s,x)+"</p>"+
  (pbl&&j.danger_valable?"<p>Avalanche, région "+esc(d.region)+" : "+pbl+". Bulletin valable jusqu'à "+date(d.fin,{weekday:"long",hour:"2-digit",minute:"2-digit"})+".</p>":"")+
@@ -216,6 +217,7 @@ function barreJuge(nom,info,p,max){return"<i>"+(p?"<u"+(p<0?' class="m"':"")+' s
 /* Les trois tranches de 24 h avant 9 h, de la plus récente à la plus ancienne , en cm affichés.
    Une tranche qui correspond à un jour de la page reprend le chiffre de ce jour, pour que tout concorde. */
 function tranches(s,i,k){var t=s.secteurs[i].jours[k].tranches;return[0,1,2].map(function(n){return+cm(k>=n?neige24(s,i,k-n):t[n])})}
+function neige72(s,i,k){var t=tranches(s,i,k);return t[0]+t[1]+t[2]}
 /* Nom du jour situé n jours avant le jour k de la page, par rapport à la vraie date : « aujourd'hui » reste toujours aujourd'hui. */
 function nomJour(k,n){var q=new Date(+new Date(D.jours[k]+"T12:00:00Z")-n*864e5).toISOString().slice(0,10),e=Math.round((new Date(q)-new Date(jourSuisse(Date.now())))/864e5);
  return{"-2":"avant-hier","-1":"hier",0:"aujourd'hui",1:"demain"}[e]||date(q,{weekday:"long"})}
@@ -295,7 +297,7 @@ function rendre(){
  var L=tri(E.j),o=L.filter(function(s){return!ferme(s)})[0],quand=date(D.jours[E.j],{weekday:"long",day:"numeric",month:"long"});
  $("hk").textContent=quand+", au départ de "+D.departs[E.dep];
  if(o){var i=meilleur(o,E.j),x=o.secteurs[i],j=x.jours[E.j];$("h1").textContent=verdict(j.score);
-  $("hs").textContent=(j.score<15?"Le moins mauvais choix : ":"Le meilleur choix : ")+(o.nom.indexOf(x.nom)<0?o.nom+", "+x.nom:o.nom)+", à "+duree(trajet(o))+". Neige fraîche : "+tranches(o,i,E.j).map(function(v,n){return v+" cm "+nomJour(E.j,n)}).join(", ")+". Visibilité "+(sait(j,"visibilite")?motVis(j.vis):"inconnue")+", danger d'avalanche "+(x.danger&&x.danger.degre&&j.danger_valable?x.danger.degre+" ("+DEG[x.danger.degre]+")":sortie(E.j)?"connu "+sortie(E.j):"à voir sur le bulletin du SLF")+".";
+  $("hs").textContent=(j.score<15?"Le moins mauvais choix : ":"Le meilleur choix : ")+(o.nom.indexOf(x.nom)<0?o.nom+", "+x.nom:o.nom)+", à "+duree(trajet(o))+". "+cm(neige24(o,i,E.j))+" cm de neige fraîche en 24 h, visibilité "+(sait(j,"visibilite")?motVis(j.vis):"inconnue")+", danger d'avalanche "+(x.danger&&x.danger.degre&&j.danger_valable?x.danger.degre+" ("+DEG[x.danger.degre]+")":sortie(E.j)?"connu "+sortie(E.j):"à voir sur le bulletin du SLF")+".";
   $("hn").innerHTML=j.score+"<small>score poudreuse / 100</small>";neiger(j.score)}
  else{$("h1").textContent="Aucune station";$("hs").textContent="Aucune station ouverte ne correspond à tes filtres.";$("hn").innerHTML="";neiger(0)}
  $("liste").innerHTML=L.map(function(s,n){
