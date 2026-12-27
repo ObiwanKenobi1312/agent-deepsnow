@@ -120,12 +120,12 @@ function garder(k,v){try{localStorage.setItem("ap-"+k,v)}catch(e){}}
 function date(s,o){return new Date(s.length>10?s:s+"T12:00:00Z").toLocaleString("fr-CH",Object.assign({timeZone:"Europe/Zurich"},o))}
 function duree(m){return m==null?"inconnu":m<60?m+" min":Math.floor(m/60)+" h"+(m%60?" "+String(m%60).padStart(2,"0"):"")}
 function cm(v){return v<1?"0":String(Math.round(v))}
-function mot(s){return s>=65?"Énorme":s>=40?"Très bon":s>=20?"Bon":s>=10?"Correct":s>=5?"Faible":"Rien"}
+function mot(s){return s>=70?"Énorme":s>=45?"Très bon":s>=25?"Bon":s>=15?"Correct":s>=7?"Faible":"Rien"}
 function motVis(v){return v>=.7?"bonne":v>=.4?"moyenne":"mauvaise"}
 function motFond(h){return h==null?"inconnu":h>=100?"solide":h>=60?"correct":h>=30?"mince":"insuffisant"}
 var E={j:0,dep:lire("dep","la-sarraz"),mode:lire("mode","voiture"),reg:"",max:999,fer:false},choix={},ouverts={},jd={};
 if(!D.departs[E.dep])E.dep=Object.keys(D.departs)[0];
-function verdict(s){return s>=65?"Moooonstre peuf":s>=40?"C'est peuf land":s>=20?"Y a de la peuf":s>=10?"Il a un peu neigé":"Pas de peuf "+jourDit(D.jours[E.j])}
+function verdict(s){return s>=70?"Moooonstre peuf":s>=45?"C'est peuf land":s>=25?"Y a de la peuf":s>=15?"Petite couche":"Pas de peuf "+jourDit(D.jours[E.j])}
 /* Le jour comme on le dit : aujo, demain, sinon mardi. */
 function jourDit(d){var a=function(n){return new Date(Date.now()+n*864e5).toLocaleDateString("sv-SE",{timeZone:"Europe/Zurich"})};return d==a(0)?"aujo":d==a(1)?"demain":date(d,{weekday:"long"})}
 function meilleur(s,j){var b=0;s.secteurs.forEach(function(x,i){if(x.jours[j].score>s.secteurs[b].jours[j].score)b=i});return b}
@@ -163,7 +163,7 @@ function detail(s,i){var k=jd[s.id]!=null?jd[s.id]:E.j,x=s.secteurs[i],j=x.jours
  "<div><h3>Accès</h3><p>"+esc(s.village)+", "+duree(trajet(s))+(E.mode=="train"?" en train et bus":" en voiture")+". "+(!o?"Ouverture inconnue":o.ouvert?(o.inst?o.inst[0]+" installations ouvertes sur "+o.inst[1]:"Station ouverte"):esc(o.texte))+".</p><p>"+lien("https://www.google.com/maps/dir/?api=1&destination="+s.lat+","+s.lon,"Itinéraire")+" ou "+lien(carte,"carte des pentes")+".</p></div></div>"+
  '<details class="plus"><summary>Plus d\'infos</summary><p>'+esc(x.nom)+", "+x.alt+" m. Fourchette sur 72 h : "+j.basse+" à "+Math.max(j.haute,Math.round(j.fraiche72))+" cm. Neige la mieux conservée : "+or(j.orient)+". Fond : "+(x.fond==null?"pas de mesure proche":x.fond+" cm sous la neige récente")+(x.fond_bas!=null?", "+x.fond_bas+" cm au sol vers "+x.bas+" m":"")+". "+foret(s,x)+"</p>"+
  (pbl?"<p>Avalanche, région "+esc(d.region)+" : "+pbl+". Bulletin valable jusqu'à "+date(d.fin,{weekday:"long",hour:"2-digit",minute:"2-digit"})+".</p>":"")+
- "<p>Score : la neige fraîche donne jusqu\'à 65 points. Celle des dernières 24 h compte en entier. Celle d\'hier compte presque en entier si elle est restée froide et à l\'ombre, et pour moitié si le soleil, le redoux ou le vent l\'ont abîmée. Celle d\'avant-hier compte de 75 % à 25 %. Le maximum est atteint à 80 cm ainsi comptés, soit la plus grosse chute d\'un hiver normal. Chaque condition ajoute des points si elle est bonne et en retire si elle est mauvaise : au plus 10 pour la visibilité, 8 pour la conservation, 7 pour le fond, 5 pour le vent et pour la température. Avec moins de neige, elles comptent moins. La barre de la neige a sa propre échelle. Ces points sont un choix, pas une norme officielle. Le vent est la plus forte rafale prévue de 9 h à 16 h. La conservation dit si la poudreuse reste bonne : soleil, redoux, pluie et vent depuis la chute. Elle est notée « neige soufflée » dès 60 km/h de rafales. Le risque de jour blanc est estimé avec le soleil, les nuages et les précipitations prévus de 9 h à 16 h. La neige est une moyenne où MétéoSuisse compte double (prévisions réunies : "+((moyenne(s,i,k)||{n:1}).n)+"), et le score utilise cette moyenne. La courbe, le vent et la température viennent de MétéoSuisse. La confiance porte sur la prévision de neige : bonne quand le jour est proche et que les prévisions sont d\'accord, sinon moyenne ou faible.</p>"+
+ "<p>Score : la neige fraîche donne jusqu\'à 65 points. Celle des dernières 24 h compte en entier. Celle d\'hier compte presque en entier si elle est restée froide et à l\'ombre, et pour moitié si le soleil, le redoux ou le vent l\'ont abîmée. Celle d\'avant-hier compte de 75 % à 25 %. Le maximum est atteint à 80 cm ainsi comptés, soit la plus grosse chute d\'un hiver normal. Les premiers centimètres comptent plus que les derniers : 20 cm donnent déjà près de 40 % des points de neige, et 40 cm un peu plus de 60 %. Chaque condition ajoute des points si elle est bonne et en retire si elle est mauvaise : au plus 10 pour la visibilité, 8 pour la conservation, 7 pour le fond, 5 pour le vent et pour la température. Avec moins de neige, elles comptent moins. La barre de la neige a sa propre échelle. Ces points sont un choix, pas une norme officielle. Le vent est la plus forte rafale prévue de 9 h à 16 h. La conservation dit si la poudreuse reste bonne : soleil, redoux, pluie et vent depuis la chute. Elle est notée « neige soufflée » dès 60 km/h de rafales. Le risque de jour blanc est estimé avec le soleil, les nuages et les précipitations prévus de 9 h à 16 h. La neige est une moyenne où MétéoSuisse compte double (prévisions réunies : "+((moyenne(s,i,k)||{n:1}).n)+"), et le score utilise cette moyenne. La courbe, le vent et la température viennent de MétéoSuisse. La confiance porte sur la prévision de neige : bonne quand le jour est proche et que les prévisions sont d\'accord, sinon moyenne ou faible.</p>"+
  "<p>Prévision : "+esc(x.point)+". Mesures : "+x.mesures.map(esc).join(", ")+(x.distance>25?" (la plus proche à "+x.distance+" km, peu représentative)":"")+".</p></details>"}
 /* Une seule valeur pour les 24 h : moyenne des prévisions, MétéoSuisse comptant double car plus locale. */
 function moyenne(s,i,k){var l=valeurs(s.id,i,k),a=0,b=0;if(!l.length)return null;l.forEach(function(m){var p=m.nom=="MétéoSuisse"?2:1;a+=p*m.v;b+=p});
@@ -174,11 +174,11 @@ function tendance(s,i,k){var h=(D.historique.secteurs[s.id+"/"+i]||{})[D.jours[k
  if(T(f)-T(a)<36e5*9)return"";var e=f[2]-a[2],q=date(new Date(T(a)).toISOString(),{weekday:"long"});
  return Math.abs(e)<Math.max(3,.2*a[2])?" Prévision stable depuis "+q+".":" Prévision en "+(e>0?"hausse":"baisse")+" : MétéoSuisse annonçait "+cm(a[2])+" cm "+q+", "+cm(f[2])+" cm maintenant."}
 function neige24(s,i,k){var m=moyenne(s,i,k);return m?m.v:s.secteurs[i].jours[k].fraiche24}
-/* Score, avec les cm affichés : la neige donne jusqu'à 65 points, quand le compte atteint 80 cm.
+/* Score, avec les cm affichés : la neige donne jusqu'à 65 points, quand le compte atteint 80 cm. La puissance 0,7 fait compter davantage les premiers cm.
    Celle des jours d'avant compte selon sa conservation : hier de 50 à 100 %, avant-hier de 25 à 75 %. Chaque condition ajoute ou
    retire au plus PART points, dans la même proportion que la neige ; une condition moyenne vaut 0. */
 function recalcul(){D.stations.forEach(function(s){s.secteurs.forEach(function(x,i){x.jours.forEach(function(j,k){
- var t=tranches(s,i,k),g=j.points.conservation/MAXP.conservation,n=Math.min(1,(t[0]+t[1]*(.5+.5*g)+t[2]*(.25+.5*g))/80);j.score=j.neige=Math.round(65*n);j.pt={};
+ var t=tranches(s,i,k),g=j.points.conservation/MAXP.conservation,n=Math.min(1,(t[0]+t[1]*(.5+.5*g)+t[2]*(.25+.5*g))/80);n=Math.pow(n,.7);j.score=j.neige=Math.round(65*n);j.pt={};
  Object.keys(PART).forEach(function(c){j.pt[c]=Math.round(n*PART[c]*(2*j.points[c]/MAXP[c]-1))||0;j.score+=j.pt[c]})})})})}
 /* Barre d'un critère : à droite du milieu il ajoute des points, à gauche il en retire. La longueur est le nombre écrit. */
 function barreJuge(nom,info,p,max){return"<i>"+(p?"<u"+(p<0?' class="m"':"")+' style="'+(p<0?"right":"left")+":50%;width:"+50*Math.abs(p)/max+'%"></u>':"")+"<span><em>"+nom+"</em><small>"+info+"</small></span></i><b>"+(p>0?"+"+p:p<0?"−"+-p:0)+"</b>"}
@@ -228,7 +228,7 @@ function chargerCroise(){var S=[],cle="croise9-"+D.jours[0],vieux=null;D.station
    var d={},ok=false;l.forEach(function(q,k){d[S[k].c]=parJour(q.hourly);if(d[S[k].c].some(function(v){return v!=null}))ok=true});if(!ok)throw new Error("vide");CROISE.d[m[0]]=d})
   .catch(function(e){clearTimeout(h);console.warn("Open-Meteo",m[0],e.message)})}))
  .then(function(){CROISE.etat="ok";CROISE.t=Date.now();if(Object.keys(CROISE.d).length==MOD.length)garder(cle,JSON.stringify({t:CROISE.t,n:S.length,d:CROISE.d}))})}
-/* Neige du bandeau, selon le score du jour choisi : rien sous 20 (« Y a de la peuf »), puis de plus en plus de flocons jusqu'à 100.
+/* Neige du bandeau, selon le score du jour choisi : rien jusqu'à 30, puis de plus en plus de flocons jusqu'à 100.
    Les flocons proches sont plus gros, plus nets et plus rapides ; ils passent derrière le texte et la crête. */
 var neiger=(function(){
  var c=$("neige"),x=c.getContext("2d"),F=[],L=0,H=0,force=0,but=0,t=0,avant=0,img=0,vu=true,calme=matchMedia("(prefers-reduced-motion: reduce)");
@@ -255,14 +255,14 @@ var neiger=(function(){
  if(window.ResizeObserver)new ResizeObserver(taille).observe(c);else addEventListener("resize",taille);
  if(window.IntersectionObserver)new IntersectionObserver(function(e){vu=e[e.length-1].isIntersecting;lancer()}).observe(c);
  document.addEventListener("visibilitychange",lancer);if(calme.addEventListener)calme.addEventListener("change",lancer);
- return function(score){but=score<20?0:Math.min(1,(score-10)/90);taille();lancer()}})();
+ return function(score){but=Math.max(0,Math.min(1,(score-30)/70));taille();lancer()}})();
 function rendre(){
  $("jours").innerHTML=D.jours.map(function(d,j){var t=tri(j),m=t.length&&!ferme(t[0])?t[0].secteurs[meilleur(t[0],j)].jours[j].score:0;
   return'<button type="button" data-j="'+j+'" aria-pressed="'+(j==E.j)+'">'+date(d,{weekday:"short",day:"numeric",month:"short"})+"<b>"+m+"</b><small>"+mot(m).toLowerCase()+(j>3?", estimation":"")+"</small></button>"}).join("");
  var L=tri(E.j),o=L.filter(function(s){return!ferme(s)})[0],quand=date(D.jours[E.j],{weekday:"long",day:"numeric",month:"long"});
  $("hk").textContent=quand+", au départ de "+D.departs[E.dep];
  if(o){var i=meilleur(o,E.j),x=o.secteurs[i],j=x.jours[E.j];$("h1").textContent=verdict(j.score);
-  $("hs").textContent=(j.score<10?"Le moins mauvais choix : ":"Le meilleur choix : ")+(o.nom.indexOf(x.nom)<0?o.nom+", "+x.nom:o.nom)+", à "+duree(trajet(o))+". "+cm(neige24(o,i,E.j))+" cm de neige fraîche en 24 h, visibilité "+motVis(j.vis)+", danger d'avalanche "+(x.danger&&x.danger.degre?x.danger.degre+(j.danger_valable?"":" au dernier bulletin"):"inconnu")+".";
+  $("hs").textContent=(j.score<15?"Le moins mauvais choix : ":"Le meilleur choix : ")+(o.nom.indexOf(x.nom)<0?o.nom+", "+x.nom:o.nom)+", à "+duree(trajet(o))+". "+cm(neige24(o,i,E.j))+" cm de neige fraîche en 24 h, visibilité "+motVis(j.vis)+", danger d'avalanche "+(x.danger&&x.danger.degre?x.danger.degre+(j.danger_valable?"":" au dernier bulletin"):"inconnu")+".";
   $("hn").innerHTML=j.score+"<small>score poudreuse / 100</small>";neiger(j.score)}
  else{$("h1").textContent="Aucune station";$("hs").textContent="Aucune station ouverte ne correspond à tes filtres.";$("hn").innerHTML="";neiger(0)}
  $("liste").innerHTML=L.map(function(s,n){var b=meilleur(s,E.j),i=choix[s.id]!=null?choix[s.id]:meilleur(s,jd[s.id]!=null?jd[s.id]:E.j),x=s.secteurs[b],j=x.jours[E.j];

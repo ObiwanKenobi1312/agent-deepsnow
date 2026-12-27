@@ -42,6 +42,7 @@ PART = dict(vent=5, visibilite=10, froid=5, conservation=8, fond=7)  # points aj
 # Poids de la neige des dernières 24 h, de la veille et de l'avant-veille : (abîmée, bien conservée).
 AGE = ((1, 1), (0.5, 1), (0.25, 0.75))
 NEIGE_MAX = 80  # cm, une fois ces poids appliqués, qui donnent le maximum : la plus grosse chute d'un hiver normal (SLF)
+COURBE = 0.7  # sous 1 : les premiers cm comptent plus que les derniers (20 cm = 38 % des points de neige)
 DELAIS = 4  # jours d'avance suivis dans suivi.json
 SEUILS = (5, 10, 20, 30)  # cm de neige en un jour, pour les probabilités
 AZIMUT = dict(N=0, NE=45, E=90, SE=135, S=180, SW=225, W=270, NW=315)
@@ -576,6 +577,7 @@ def evaluer(s, serie, mes, jour, maintenant):
     # La page refait ce calcul avec la moyenne des prévisions (fonction recalcul).
     garde = pts["conservation"] / NOTES["conservation"]
     n = min(1, sum((a + (b - a) * garde) * v for (a, b), v in zip(AGE, tranches)) / NEIGE_MAX)
+    n **= COURBE
     arrondi = lambda v: math.floor(v + 0.5)
     score = arrondi(65 * n) + sum(arrondi(n * PART[k] * (2 * pts[k] / NOTES[k] - 1)) for k in PART)
     ech = (jour - heure_ch(maintenant).date()).days
