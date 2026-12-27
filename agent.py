@@ -644,8 +644,8 @@ def principal():
         avertissements.append("Ouverture des stations indisponible. Vérifie sur magicpass.ch.")
         print("ouvertures :", e, file=sys.stderr)
     local = heure_ch(maintenant)
-    premier = local.date() + dt.timedelta(days=1 if local.hour >= 18 else 0)
-    jours = [premier + dt.timedelta(days=k) for k in range(JOURS)]
+    # Dès 16 h 15, la page commence au lendemain. Avant, un jour de plus est préparé : elle passe seule au lendemain à cette heure-là.
+    jours = [local.date() + dt.timedelta(days=k) for k in range(1 if (local.hour, local.minute) >= (16, 15) else 0, JOURS + 1)]
     proba = {c: {j.isoformat(): probabilites(s, pt[c], prev[pt[c]["id"]], j) for j in jours} for c, s in secteurs.items()}
     histo = completer_historique(charger_historique(), run.isoformat(), proba, local.date().isoformat())
     suivi = completer_suivi(charger_suivi(), proba, mesures, local.date())

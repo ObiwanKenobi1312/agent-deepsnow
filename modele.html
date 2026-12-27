@@ -141,6 +141,10 @@ function visibilite(j){return sait(j,"visibilite")?motVis(j.vis):RIEN}
 function motVis(v){return v>=.7?"bonne":v>=.4?"moyenne":"mauvaise"}
 function motFond(h){return h==null?"inconnu":h>=100?"solide":h>=60?"correct":h>=30?"mince":"insuffisant"}
 var E={j:0,dep:lire("dep","la-sarraz"),mode:lire("mode","voiture"),reg:"",max:999,fer:false},choix={},ouverts={},jd={};
+/* Dès 16 h 15, la page commence au lendemain, sans attendre la mise à jour suivante ; elle montre six jours. */
+(function(){var h=new Date().toLocaleTimeString("sv-SE",{timeZone:"Europe/Zurich"}).slice(0,5),n=0,a=new Date().toLocaleDateString("sv-SE",{timeZone:"Europe/Zurich"});
+ while(n<D.jours.length-1&&(D.jours[n]<a||D.jours[n]==a&&h>="16:15"))n++;
+ D.jours=D.jours.slice(n,n+6);D.stations.forEach(function(s){s.secteurs.forEach(function(x){x.jours=x.jours.slice(n,n+6)})})})();
 if(!D.departs[E.dep])E.dep=Object.keys(D.departs)[0];
 function verdict(s){return s>=92?"Légendaire":s>=70?"Moooonstre peuf":s>=45?"Peuf land":s>=25?"Pow day":s>=15?"Petite couche":"Pas de peuf"}
 function meilleur(s,j){var b=0;s.secteurs.forEach(function(x,i){if(x.jours[j].score>s.secteurs[b].jours[j].score)b=i});return b}
