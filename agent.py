@@ -35,7 +35,25 @@ VALLEE = "https://measurement-api.slf.ch/public/api/study-plot/"  # mesures à l
 BULLETIN = "https://aws.slf.ch/api/bulletin/caaml/fr/geojson"
 MAGIC = "https://www.magicpass.ch/fr/stations/opening"
 PARAMS = {"rre150h0": "pluie", "rka150p0": "jour50", "rreq10p0": "jour10", "rreq90p0": "jour90", "tre200h0": "temp", "treq10h0": "temp10", "treq90h0": "temp90",
-          "zprfr0hs": "zero", "fu3010h1": "rafale", "sre000h0": "soleil", "nprolohs": "bas", "npromths": "moyens"}
+          "zprfr0hs": "zero", "fu3010h1": "rafale", "sre000h0": "soleil", "nprolohs": "bas", "npromths": "moyens",
+          "jp2000d0": "icone"}
+# Le temps de la journée : textes des symboles de MétéoSuisse (table « Wetter-Icons inkl. Beschreibung », 2022).
+CIEL = {1: "Ensoleillé", 2: "Assez ensoleillé, quelques passages nuageux", 3: "En partie ensoleillé, passages nuageux parfois denses",
+        4: "Nuageux", 5: "Très nuageux", 6: "Éclaircies, averses isolées", 7: "Éclaircies, averses isolées de pluie et neige mêlées",
+        8: "Éclaircies, giboulées de neige", 9: "Nuageux, quelques averses", 10: "Nuageux, quelques averses de pluie et neige mêlées",
+        11: "Nuageux, quelques averses de neige", 12: "Éclaircies, faiblement orageux", 13: "Éclaircies, orageux",
+        14: "Très nuageux, faibles pluies", 15: "Très nuageux, faibles chutes de pluie et neige mêlées",
+        16: "Très nuageux, faibles chutes de neige", 17: "Très nuageux, pluies intermittentes",
+        18: "Très nuageux, chutes intermittentes de pluie et neige mêlées", 19: "Très nuageux, chutes de neige intermittentes",
+        20: "Très nuageux, pluie continue", 21: "Très nuageux, fréquentes chutes de pluie et neige mêlées",
+        22: "Très nuageux, fortes chutes de neige", 23: "Très nuageux, faiblement orageux", 24: "Très nuageux, orageux",
+        25: "Très nuageux, très orageux", 26: "Nuages élevés", 27: "Stratus", 28: "Brouillard",
+        29: "Belles éclaircies, averses éparses", 30: "Belles éclaircies, giboulées de neige",
+        31: "Belles éclaircies, giboulées de pluie et de neige mêlées", 32: "Éclaircies, quelques averses",
+        33: "Rares éclaircies, fréquentes averses", 34: "Rares éclaircies, fréquentes averses de neige", 35: "Couvert et sec",
+        36: "Partiellement ensoleillé, orageux", 37: "Partiellement ensoleillé, averses de neige orageuses",
+        38: "Nuageux, averses orageuses", 39: "Nuageux, averses de neige orageuses", 40: "Très nuageux, faiblement orageux",
+        41: "Nuageux, faiblement orageux", 42: "Très nuageux, averses de neige orageuses"}
 JOURS = 6
 NOTES = dict(vent=15, froid=10, conservation=10, visibilite=15, fond=10)  # note maximale de chaque condition
 PART = dict(vent=5, visibilite=10, froid=5, conservation=8, fond=7)  # points ajoutés ou retirés au plus
@@ -290,7 +308,8 @@ def charger_points():
     for l in lignes[1:]:
         d = dict(zip(cles, l.split(";")))
         try:
-            out.append(dict(id=d["point_id"], type=d["point_type_id"], nom=d["point_name"],
+            # Un numéro peut servir à deux points de types différents : seul le couple numéro et type est unique.
+            out.append(dict(id=d["point_id"] + ";" + d["point_type_id"], type=d["point_type_id"], nom=d["point_name"],
                             alt=float(d["point_height_masl"]), lat=float(d["point_coordinates_wgs84_lat"]),
                             lon=float(d["point_coordinates_wgs84_lon"])))
         except ValueError:
@@ -323,7 +342,8 @@ def charger_previsions(ids):
         with ouvrir(url) as r:
             next(r)
             for l in r:
-                i, _, date, v = l.decode("latin1").rstrip().split(";")[:4]
+                num, genre, date, v = l.decode("latin1").rstrip().split(";")[:4]
+                i = num + ";" + genre
                 if i in prev and v not in ("", "-"):
                     t = dt.datetime.strptime(date, "%Y%m%d%H%M").replace(tzinfo=UTC)
                     vus.append((i, t, PARAMS[p], float(v)))
@@ -568,9 +588,11 @@ def evaluer(s, serie, mes, jour, maintenant):
     notes = {
         "vent": borne((85 - raf_jour) / 50), "froid": borne((-tmoy + 0.5) / 7 - 0.06 * tendance),
         "conservation": borne(1 - mini / 5 - degel / 10 - pluie / 4 - souffle), "visibilite": vis,
-        "fond": 0.7 if fond is None else borne(fond / 100),
+        "fond": borne((fond or 0) / 100),
     }
-    pts = {k: round(NOTES[k] * v) for k, v in notes.items()}
+    # Une donnée absente ne se devine pas : elle ne change pas le score (note du milieu) et la page le dit.
+    manque = [k for k, absent in (("vent", all(h["prevue"] is None for h in ski)), ("visibilite", not vues), ("fond", fond is None)) if absent]
+    pts = {k: NOTES[k] / 2 if k in manque else round(NOTES[k] * v) for k, v in notes.items()}
     # La neige donne jusqu'à 65 points. Celle des jours d'avant compte selon sa
     # conservation : hier de 50 à 100 %, avant-hier de 25 à 75 %. Chaque condition en ajoute ou en retire
     # au plus PART, dans la même proportion que la neige ; une condition moyenne vaut 0.
@@ -587,7 +609,7 @@ def evaluer(s, serie, mes, jour, maintenant):
     return dict(score=score, points=pts, fraiche24=r(tranches[0]),
                 fraiche72=r(sum(tranches)), tranches=[r(v) for v in tranches], basse=round(basse), haute=round(haute), temp=round(tmoy), rafale=round(raf_jour), souffle=round(raf),
                 mesure=jour.isoformat() <= mesure_max, vis=round(vis, 2), neige_journee=r(neige_ski), orient=conseil,
-                creneau=f"{h0} h à {h0 + 3} h", confiance=conf)
+                creneau=f"{h0} h à {h0 + 3} h" if vues else None, manque=manque, confiance=conf)
 
 
 def danger_du_jour(b, jour):
@@ -633,19 +655,25 @@ def principal():
         st["ouverture"], st["secteurs"] = o, []
         for i, x in enumerate(s["secteurs"]):
             c = f'{s["id"]}/{i}'
+            ciel = {heure_ch(t).date(): CIEL.get(int(h["icone"])) for t, h in prev[pt[c]["id"]].items() if "icone" in h}
             serie = fusion_horaire(x, pt[c], prev[pt[c]["id"]], mesures[c], maintenant)
             d = dangers.get(c)
             st["secteurs"].append(dict(
                 nom=x["nom"], alt=x["alt"], bas=x["bas"], lat=x["lat"], lon=x["lon"], e=x["e"], n=x["n"], orient=x["orient"], danger=d,
                 point=f'{pt[c]["nom"]} ({pt[c]["alt"]:.0f} m)', mesures=mesures[c]["stations"],
                 distance=mesures[c]["distance"], hauteur=mesures[c]["hauteur"], fond=mesures[c]["fond"], fond_bas=mesures[c]["hauteur_bas"],
-                jours=[dict(evaluer(x, serie, mesures[c], j, maintenant), danger_valable=danger_du_jour(d, j),
+                jours=[dict(evaluer(x, serie, mesures[c], j, maintenant), ciel=ciel.get(j), danger_valable=danger_du_jour(d, j),
                                  proba=proba[c][j.isoformat()]) for j in jours]))
         out.append(st)
     donnees = dict(genere=maintenant.isoformat(), prevision=run.isoformat(), jours=[j.isoformat() for j in jours],
                    departs=cfg["departs"], avertissements=avertissements, stations=out,
                    seuils=SEUILS, historique=histo, suivi=bilan_suivi(suivi))
     os.makedirs(os.path.join(ICI, "site"), exist_ok=True)
+    # Fausses pubs : toute image du dossier dont le nom commence par « pub- ».
+    donnees["pubs"] = sorted(n for n in os.listdir(ICI) if n.lower().startswith("pub-")
+                             and n.lower().endswith((".jpg", ".jpeg", ".png", ".webp", ".gif")))
+    for nom in donnees["pubs"]:
+        shutil.copy(os.path.join(ICI, nom), os.path.join(ICI, "site", nom))
     texte = json.dumps(donnees, ensure_ascii=False, separators=(",", ":"))
     with open(os.path.join(ICI, "site", "donnees.json"), "w", encoding="utf8") as f:
         f.write(texte)
