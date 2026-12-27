@@ -644,7 +644,7 @@ def principal():
         avertissements.append("Ouverture des stations indisponible. Vérifie sur magicpass.ch.")
         print("ouvertures :", e, file=sys.stderr)
     local = heure_ch(maintenant)
-    premier = local.date() + dt.timedelta(days=1 if local.hour >= 13 else 0)
+    premier = local.date() + dt.timedelta(days=1 if local.hour >= 18 else 0)
     jours = [premier + dt.timedelta(days=k) for k in range(JOURS)]
     proba = {c: {j.isoformat(): probabilites(s, pt[c], prev[pt[c]["id"]], j) for j in jours} for c, s in secteurs.items()}
     histo = completer_historique(charger_historique(), run.isoformat(), proba, local.date().isoformat())

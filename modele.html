@@ -142,9 +142,7 @@ function motVis(v){return v>=.7?"bonne":v>=.4?"moyenne":"mauvaise"}
 function motFond(h){return h==null?"inconnu":h>=100?"solide":h>=60?"correct":h>=30?"mince":"insuffisant"}
 var E={j:0,dep:lire("dep","la-sarraz"),mode:lire("mode","voiture"),reg:"",max:999,fer:false},choix={},ouverts={},jd={};
 if(!D.departs[E.dep])E.dep=Object.keys(D.departs)[0];
-function verdict(s){return s>=92?"Légendaire":s>=70?"Moooonstre peuf":s>=45?"Peuf land":s>=25?"Pow day":s>=15?"Petite couche":"Pas de peuf "+jourDit(D.jours[E.j])}
-/* Le jour comme on le dit : aujo, demain, sinon mardi. */
-function jourDit(d){var a=function(n){return new Date(Date.now()+n*864e5).toLocaleDateString("sv-SE",{timeZone:"Europe/Zurich"})};return d==a(0)?"aujo":d==a(1)?"demain":date(d,{weekday:"long"})}
+function verdict(s){return s>=92?"Légendaire":s>=70?"Moooonstre peuf":s>=45?"Peuf land":s>=25?"Pow day":s>=15?"Petite couche":"Pas de peuf"}
 function meilleur(s,j){var b=0;s.secteurs.forEach(function(x,i){if(x.jours[j].score>s.secteurs[b].jours[j].score)b=i});return b}
 function trajet(s){return s[E.mode][E.dep]}
 function ferme(s){return s.ouverture&&!s.ouverture.ouvert}
