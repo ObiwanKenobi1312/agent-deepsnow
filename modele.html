@@ -138,18 +138,27 @@ function interet(s,j){var t=trajet(s),sc=s.secteurs[meilleur(s,j)].jours[j].scor
 function tri(j){return D.stations.filter(function(s){var t=trajet(s);return(!E.reg||s.region==E.reg)&&(E.max==999||(t!=null&&t<=E.max))&&!(E.fer&&ferme(s))})
  .sort(function(a,b){return interet(b,j)-interet(a,j)})}
 function pastille(d){return '<span class="d d'+(d&&d.degre||0)+'">'+(d&&d.degre?d.degre+esc(d.nuance):"?")+"</span>"}
-/* Le degré n'est montré que pour un jour couvert par le bulletin. Pour les autres : quand il sera connu (la veille vers 17 h),
-   ou un renvoi au SLF si ce bulletin est déjà sorti et pas encore repris ici. Jamais le degré d'un autre jour à sa place. */
+/* Le degré n'est montré sous « Avalanche » et en haut de page que pour un jour couvert par le bulletin. Sinon : quand il sera connu
+   (la veille vers 17 h), ou un renvoi au SLF si ce bulletin est déjà sorti et pas encore repris ici. La ligne d'une station garde
+   le dernier degré connu, avec le jour qu'il concerne. */
 function jourSuisse(t){return new Date(t).toLocaleDateString("sv-SE",{timeZone:"Europe/Zurich"})}
 function sortie(k){var v=jourSuisse(+new Date(D.jours[k]+"T12:00:00Z")-864e5),a=jourSuisse(Date.now()),h=+new Date().toLocaleTimeString("sv-SE",{timeZone:"Europe/Zurich"}).slice(0,2);
  return v>a?date(v,{weekday:"long"})+" vers 17 h":v==a&&h<17?"aujourd'hui vers 17 h":""}
-function dangerVu(d,j,k){return d&&d.degre&&j.danger_valable?"Danger "+DEG[d.degre]:sortie(k)?"Danger connu<br>"+sortie(k):"Danger : voir<br>le bulletin"}
+function dangerVu(d,j){return!d||!d.degre?"Bulletin non disponible":"Danger "+DEG[d.degre]+(j.danger_valable?"":"<br>dernier connu<br>"+date(d.fin,{weekday:"long",day:"numeric"}))}
 function etat(s){var o=s.ouverture;return!o?", ouverture inconnue":o.ouvert?"":', <span class="etat">'+esc(o.texte)+"</span>"}
 /* Limite de la forêt : ordre de grandeur, plus haute en Valais qu'en Préalpes et dans le Jura. */
 function foret(s,x){var l=s.region=="Valais"?2100:s.region=="Jura vaudois"?1500:1800;
  return x.bas<l-100?"Forêt possible sous environ "+l+" m, hors des zones de tranquillité.":"Pas de forêt dans ce secteur."}
 function lien(u,x){return'<a target="_blank" rel="noopener" href="'+esc(u)+'">'+x+"</a>"}
-function detail(s,i){var k=jd[s.id]!=null?jd[s.id]:E.j,x=s.secteurs[i],j=x.jours[k],d=x.danger,jour=date(D.jours[k],{weekday:"long",day:"numeric"}),
+/* Jour et endroit montrés pour une station : ceux choisis dans sa fiche, sinon le jour de la page et son meilleur endroit. */
+function jourVu(s){return jd[s.id]!=null?jd[s.id]:E.j}
+function lieuVu(s){return choix[s.id]!=null?choix[s.id]:meilleur(s,jourVu(s))}
+/* Ligne d'une station ; elle suit le jour et l'endroit de la fiche ouverte. */
+function resume(s,n){var k=jourVu(s),i=lieuVu(s),x=s.secteurs[i],j=x.jours[k];
+ return'<span class="r">'+(n+1)+'</span><span><span class="nom">'+esc(s.nom)+'</span><br><span class="sous">'+esc(x.nom)+", "+x.alt+" m"+(x.fond!=null&&x.fond<60?", fond mince":"")+etat(s)+'</span></span><span class="v">'+cm(neige24(s,i,k))+' cm<small class="m">en 24 h</small></span><span class="v">'+cm(neige72(s,i,k))+' cm<small class="m">cumul 72 h</small></span><span class="v">'+motVis(j.vis)[0].toUpperCase()+motVis(j.vis).slice(1)+'<small class="m">visibilité</small></span><span class="dz">'+pastille(x.danger)+"<span>"+dangerVu(x.danger,j)+'</span></span><span class="v">'+duree(trajet(s))+"<small>"+(E.mode=="train"?"train et bus":"en voiture")+'</small></span><span class="sc" aria-label="score '+j.score+' sur 100">'+j.score+"<small>"+mot(j.score).toLowerCase()+'</small></span>'}
+function montrer(f){var s=D.stations.find(function(x){return x.id==f.dataset.id});
+ f.querySelector("summary").innerHTML=resume(s,+f.querySelector(".r").textContent-1);f.querySelector(".det").innerHTML=detail(s,lieuVu(s))}
+function detail(s,i){var k=jourVu(s),x=s.secteurs[i],j=x.jours[k],d=x.danger,jour=date(D.jours[k],{weekday:"long",day:"numeric"}),
  or=function(l){return l.length==8?"toutes orientations":l.map(function(a){return OR[a]}).join(", ")},
  L=[["vent","Vent","rafales "+j.rafale+" km/h"],["froid","Température",j.temp+" °C"],["conservation","Conservation",j.souffle>=60?"neige soufflée":"mieux au "+OR[j.orient[0]]],
   ["visibilite","Visibilité",j.vis<.25?"risque de jour blanc":motVis(j.vis)],["fond","Fond",x.fond==null?"pas de mesure":x.fond+" cm"]],
@@ -270,8 +279,8 @@ function rendre(){
   $("hs").textContent=(j.score<15?"Le moins mauvais choix : ":"Le meilleur choix : ")+(o.nom.indexOf(x.nom)<0?o.nom+", "+x.nom:o.nom)+", à "+duree(trajet(o))+". "+cm(neige24(o,i,E.j))+" cm de neige fraîche en 24 h, visibilité "+motVis(j.vis)+", danger d'avalanche "+(x.danger&&x.danger.degre&&j.danger_valable?x.danger.degre+" ("+DEG[x.danger.degre]+")":sortie(E.j)?"connu "+sortie(E.j):"à voir sur le bulletin du SLF")+".";
   $("hn").innerHTML=j.score+"<small>score poudreuse / 100</small>";neiger(j.score)}
  else{$("h1").textContent="Aucune station";$("hs").textContent="Aucune station ouverte ne correspond à tes filtres.";$("hn").innerHTML="";neiger(0)}
- $("liste").innerHTML=L.map(function(s,n){var b=meilleur(s,E.j),i=choix[s.id]!=null?choix[s.id]:meilleur(s,jd[s.id]!=null?jd[s.id]:E.j),x=s.secteurs[b],j=x.jours[E.j];
-  return'<li class="p'+Math.min(n+1,4)+(ferme(s)?" ferme":"")+'"><details data-id="'+s.id+'"'+(ouverts[s.id]?" open":"")+'><summary><span class="r">'+(n+1)+'</span><span><span class="nom">'+esc(s.nom)+'</span><br><span class="sous">'+esc(x.nom)+", "+x.alt+" m"+(x.fond!=null&&x.fond<60?", fond mince":"")+etat(s)+'</span></span><span class="v">'+cm(neige24(s,b,E.j))+' cm<small class="m">en 24 h</small></span><span class="v">'+cm(neige72(s,b,E.j))+' cm<small class="m">cumul 72 h</small></span><span class="v">'+motVis(j.vis)[0].toUpperCase()+motVis(j.vis).slice(1)+'<small class="m">visibilité</small></span><span class="dz">'+pastille(j.danger_valable?x.danger:null)+"<span>"+dangerVu(x.danger,j,E.j)+'</span></span><span class="v">'+duree(trajet(s))+"<small>"+(E.mode=="train"?"train et bus":"en voiture")+'</small></span><span class="sc" aria-label="score '+j.score+' sur 100">'+j.score+"<small>"+mot(j.score).toLowerCase()+'</small></span></summary><div class="det">'+detail(s,i)+"</div></details></li>"}).join("")||"<li>Aucune station avec ces filtres.</li>"}
+ $("liste").innerHTML=L.map(function(s,n){
+  return'<li class="p'+Math.min(n+1,4)+(ferme(s)?" ferme":"")+'"><details data-id="'+s.id+'"'+(ouverts[s.id]?" open":"")+'><summary>'+resume(s,n)+'</summary><div class="det">'+detail(s,lieuVu(s))+"</div></details></li>"}).join("")||"<li>Aucune station avec ces filtres.</li>"}
 $("maj").textContent="Mis à jour "+date(D.genere,{weekday:"short",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"});
 var vieux=(Date.now()-new Date(D.genere))/36e5;
 $("av").innerHTML=(vieux>18?['Ces données ont plus de '+Math.floor(vieux)+' heures. Relance la mise à jour avant de décider.']:[]).concat(D.avertissements).map(function(a){return'<p class="av">'+esc(a)+"</p>"}).join("");
@@ -282,8 +291,11 @@ $("dep").onchange=function(){E.dep=this.value;garder("dep",this.value);rendre()}
 $("mode").onchange=function(){E.mode=this.value;garder("mode",this.value);rendre()};
 $("reg").onchange=function(){E.reg=this.value;rendre()};$("max").onchange=function(){E.max=+this.value;rendre()};$("fer").onchange=function(){E.fer=this.checked;rendre()};
 $("jours").onclick=function(e){var b=e.target.closest("button");if(b){E.j=+b.dataset.j;choix={};jd={};rendre();$("jours").children[E.j].focus()}};
-$("liste").addEventListener("toggle",function(e){if(e.target.dataset.id)ouverts[e.target.dataset.id]=e.target.open},true);
-$("liste").addEventListener("click",function(e){var b=e.target.closest("button[data-s]"),q=e.target.closest("button[data-d]");if(q){var z=D.stations.find(function(x){return x.id==q.dataset.id}),c=q.closest(".det");jd[z.id]=+q.dataset.d;c.innerHTML=detail(z,choix[z.id]!=null?choix[z.id]:meilleur(z,jd[z.id]));c.querySelectorAll("button[data-d]")[jd[z.id]].focus();return}if(!b)return;var s=D.stations.find(function(x){return x.id==b.dataset.s});choix[s.id]=+b.dataset.k;var d=b.closest(".det");d.innerHTML=detail(s,choix[s.id]);d.querySelectorAll("button[data-s]")[choix[s.id]].focus()});
+$("liste").addEventListener("toggle",function(e){var f=e.target,s=f.dataset.id;if(!s)return;ouverts[s]=f.open;
+ /* Une fiche refermée revient au jour de la page, pour que la liste reste comparable. */
+ if(!f.open&&(jd[s]!=null||choix[s]!=null)){delete jd[s];delete choix[s];montrer(f)}},true);
+$("liste").addEventListener("click",function(e){var b=e.target.closest("button[data-s],button[data-d]");if(!b)return;var f=b.closest("details[data-id]"),q=b.dataset.d!=null;
+ if(q)jd[f.dataset.id]=+b.dataset.d;else choix[f.dataset.id]=+b.dataset.k;montrer(f);f.querySelector(q?'button[data-d="'+b.dataset.d+'"]':'button[data-k="'+b.dataset.k+'"]').focus()});
 /* Lecture d'une quantité entre deux points, à la souris ou au doigt. */
 ["pointerdown","pointermove","pointerout"].forEach(function(n){$("liste").addEventListener(n,function(e){var g=e.target.closest(".courbe");if(!g)return;var b=g.getBoundingClientRect(),c=g.dataset.c.split(",").map(Number),mx=+g.dataset.mx,u=mx>10?1:2,v=Math.round(((e.clientX-b.left)/b.width*460-6)/448*mx*u)/u,x,y;
  if(n=="pointerout"&&g.contains(e.relatedTarget))return;if(n=="pointerout")v=null;else{v=Math.max(1/u,Math.min(mx,v));x=6+v/mx*448;y=160-chance(c,v)*1.2}
