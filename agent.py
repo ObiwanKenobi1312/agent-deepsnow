@@ -21,6 +21,8 @@ import unicodedata
 import urllib.error
 import urllib.request
 
+import archive
+
 try:
     from zoneinfo import ZoneInfo
     CH = ZoneInfo("Europe/Zurich")
@@ -427,6 +429,7 @@ def charger_mesures(secteurs):
         out[cle] = dict(stations=[f'{stations[c]["label"]} ({stations[c]["elevation"]:.0f} m)' for c in plates],
                         distance=round(min(km(s["lat"], s["lon"], stations[c]["lat"], stations[c]["lon"]) for c in plates)),
                         neige={j: moyenne(l, 1) for j, l in jours.items()},
+                        detail={j: [p[1] for p in l if p[1] is not None] for j, l in jours.items()},  # pour l'archive
                         hauteur=moyenne(jours[max(jours)], 2) if jours else None,
                         hauteur_bas=sol(s, s["bas"]), plate=plates[0], vent=vents[0])
         recente = sum(v or 0 for j, v in sorted(out[cle]["neige"].items())[-3:])
@@ -707,6 +710,12 @@ def principal():
     proba = {c: {j.isoformat(): probabilites(s, pt[c], prev[pt[c]["id"]], j) for j in jours} for c, s in secteurs.items()}
     histo = completer_historique(charger_historique(), run.isoformat(), proba, local.date().isoformat())
     suivi = completer_suivi(charger_suivi(), proba, mesures, local.date())
+    if archive.a_faire(maintenant):
+        try:
+            noms = {f'{s["id"]}/{i}': (s["nom"], x["nom"]) for s in cfg["stations"] for i, x in enumerate(s["secteurs"])}
+            archive.completer(secteurs, noms, proba, mesures, suivi, local.date(), cm_par_mm)
+        except Exception as e:
+            print("archive :", e, file=sys.stderr)
     out = []
     for s in cfg["stations"]:
         o = ouvertures.get(cle_nom(s["magic"]))
