@@ -17,7 +17,7 @@ on:
   push:
     branches: [main]
 permissions:
-  contents: read
+  contents: write # pour enregistrer le dossier archive
   pages: write
   id-token: write
   issues: write
@@ -36,6 +36,18 @@ jobs:
       - uses: actions/checkout@v7
       - id: maj
         run: python3 agent.py ${{ github.event_name == 'schedule' && '--si-besoin' || '' }}
+      # Archive des prévisions et des mesures. Un raté ici ne bloque pas la page : le lancement suivant rattrape.
+      - if: steps.maj.outputs.a_jour != 'true'
+        continue-on-error: true
+        run: |
+          [ -d archive ] || exit 0
+          git add archive
+          git diff --cached --quiet && exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Archive des prévisions"
+          git pull --rebase
+          git push
       - if: steps.maj.outputs.a_jour != 'true'
         run: python3 alerte.py ${{ inputs.essai && '--essai' || '' }}
         continue-on-error: true
