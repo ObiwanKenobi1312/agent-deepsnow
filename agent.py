@@ -35,6 +35,7 @@ POINTS = ("https://data.geo.admin.ch/ch.meteoschweiz.ogd-local-forecasting/"
 IMIS = "https://measurement-api.slf.ch/public/api/imis/"
 VALLEE = "https://measurement-api.slf.ch/public/api/study-plot/"  # mesures à la main, souvent près des villages
 BULLETIN = "https://aws.slf.ch/api/bulletin/caaml/fr/geojson"
+VOISINE = 300  # m : en dessous, la région voisine du bulletin est aussi montrée
 MAGIC = "https://www.magicpass.ch/fr/stations/opening"
 PARAMS = {"rre150h0": "pluie", "rka150p0": "jour50", "rreq10p0": "jour10", "rreq90p0": "jour90", "tre200h0": "temp", "treq10h0": "temp10", "treq90h0": "temp90",
           "zprfr0hs": "zero", "fu3010h1": "rafale", "sre000h0": "soleil", "nprolohs": "bas", "npromths": "moyens",
@@ -464,6 +465,22 @@ def dans(pt, geom):
     return False
 
 
+def distance_bord(pt, geom):
+    """Distance en mètres entre un point et le bord d'une région."""
+    ky = 111320
+    kx = ky * math.cos(math.radians(pt[1]))
+    mini = float("inf")
+    for poly in geom["coordinates"] if geom["type"] == "MultiPolygon" else [geom["coordinates"]]:
+        for anneau in poly:
+            p = [((x - pt[0]) * kx, (y - pt[1]) * ky) for x, y, *_ in anneau]
+            for (ax, ay), (bx, by) in zip(p, p[1:]):
+                dx, dy = bx - ax, by - ay
+                n = dx * dx + dy * dy
+                u = max(0, min(1, -(ax * dx + ay * dy) / n)) if n else 0
+                mini = min(mini, math.hypot(ax + u * dx, ay + u * dy))
+    return mini
+
+
 def charger_bulletin(secteurs):
     feats = lire_json(BULLETIN)["features"]
     out = {}
@@ -474,6 +491,16 @@ def charger_bulletin(secteurs):
             out[cle] = None
             continue
         out[cle] = lire_danger(f["properties"])
+        # Secteur à cheval ou presque : le bulletin de l'autre région compte aussi.
+        voisines = []
+        for g in feats:
+            if g is f or not g.get("geometry") or not g["properties"].get("validTime"):
+                continue
+            m = distance_bord((s["lon"], s["lat"]), g["geometry"])
+            if m <= VOISINE:
+                v = lire_danger(g["properties"])
+                voisines.append((m, dict(id=v["id"], nom=v["region"], degre=v["degre"], nuance=v["nuance"])))
+        out[cle]["voisines"] = [v for _, v in sorted(voisines, key=lambda q: q[0])]
     return out
 
 

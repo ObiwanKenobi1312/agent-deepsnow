@@ -169,6 +169,9 @@ function etat(s){var o=s.ouverture;return!o?", ouverture : "+RIEN:o.ouvert?"":',
 /* Limite de la forêt : ordre de grandeur, plus haute en Valais qu'en Préalpes et dans le Jura. */
 function foret(s,x){var l=s.region=="Valais"?2100:s.region=="Jura vaudois"?1500:1800;
  return x.bas<l-100?"Forêt possible sous environ "+l+" m, hors des zones de tranquillité.":"Pas de forêt dans ce secteur."}
+/* Carte des pentes Yéti (Camptocamp), 5 km de côté autour du secteur. L'adresse attend des mètres Web Mercator (EPSG:3857). */
+function yeti(x){var R=6378137,c=Math.PI/180,X=R*x.lon*c,Y=R*Math.log(Math.tan(Math.PI/4+x.lat*c/2)),m=2500/Math.cos(x.lat*c);
+ return"https://www.camptocamp.org/yeti?bbox="+[X-m,Y-m,X+m,Y+m].map(Math.round).join(",")+"&slopes=swiss&overlays=bulletins,winter-routes&tab=risk"}
 function lien(u,x){return'<a target="_blank" rel="noopener" href="'+esc(u)+'">'+x+"</a>"}
 /* Jour et endroit montrés pour une station : ceux choisis dans sa fiche, sinon le jour de la page et son meilleur endroit. */
 function jourVu(s){return jd[s.id]!=null?jd[s.id]:E.j}
@@ -185,7 +188,8 @@ function detail(s,i){var k=jourVu(s),x=s.secteurs[i],j=x.jours[k],d=x.danger,jou
  pb=d?d.problemes.map(function(q){return esc(q.type)}).filter(function(q,n,a){return a.indexOf(q)==n}).join(", "):"",
  pbl=d?d.problemes.map(function(q){return esc(q.type)+" ("+[or(q.orient),q.min?"au-dessus de "+esc(q.min)+(isNaN(q.min)?"":" m"):"",q.max?"en dessous de "+esc(q.max)+(isNaN(q.max)?"":" m"):""].filter(Boolean).join(", ")+")"}).join(" ; "):"",
  carte="https://map.geo.admin.ch/#/map?lang=fr&center="+x.e+","+x.n+"&z=8&topic=ech&layers=ch.swisstopo.hangneigung-ueber_30,,0.5;ch.bafu.wrz-wildruhezonen_portal&bgLayer=ch.swisstopo.pixelkarte-farbe",
- o=s.ouverture;
+ o=s.ouverture,wr="https://whiterisk.ch/fr/conditions/bulletin",
+ bulletins=d?lien(wr+(d.id?"?regionId="+encodeURIComponent(d.id):""),"Lis le bulletin")+" et regarde les pentes sur "+lien(yeti(x),"Yéti")+" avant de sortir."+(d.voisines||[]).map(function(v){return"</p><p>Région voisine à moins de 300 m : "+lien(wr+"?regionId="+encodeURIComponent(v.id),esc(v.nom))+(v.degre&&j.danger_valable?", degré "+v.degre+esc(v.nuance):"")+"."}).join("")+"</p>":"";
  return'<div class="jd" role="group" aria-label="Jour">'+D.jours.map(function(q,m){return'<button type="button" data-id="'+s.id+'" data-d="'+m+'" aria-pressed="'+(m==k)+'">'+date(q,{weekday:"short",day:"numeric"})+"<b>"+(choix[s.id]!=null?x:s.secteurs[meilleur(s,m)]).jours[m].score+"</b></button>"}).join("")+"</div>"+
  (s.secteurs.length>1?'<div class="sct">'+s.secteurs.map(function(y,m){return'<button type="button" data-s="'+s.id+'" data-k="'+m+'" aria-pressed="'+(m==i)+'">'+esc(y.nom)+" : "+y.jours[k].score+"</button>"}).join("")+"</div>":"")+
  '<div><h3>Score</h3><p class="gros">'+j.score+" <small>sur 100, "+mot(j.score).toLowerCase()+'</small></p><div class="jug">'+
@@ -193,7 +197,7 @@ function detail(s,i){var k=jourVu(s),x=s.secteurs[i],j=x.jours[k],d=x.danger,jou
  L.map(function(l){return barreJuge(l[1],l[2],j.pt[l[0]],10)}).join("")+"</div></div>"+
  "<div><h3>Neige fraîche</h3>"+fraiche(s,i,k)+"</div>"+
  '<div class="bas"><div><h3>Météo</h3><p>'+(j.ciel?esc(j.ciel):"Temps prévu : "+RIEN)+"."+(j.creneau?"</p><p>Le meilleur moment : "+esc(j.creneau)+".":"")+"</p><p>Jette un œil à la "+lien(s.webcam,"webcam")+" et à "+lien(s.meteo,"MétéoSuisse")+".</p></div>"+
- "<div><h3>Avalanche</h3>"+(d&&d.degre?(j.danger_valable?"<p>"+pastille(d)+" Danger "+DEG[d.degre]+(pb?" : "+pb:"")+".</p><p>":"<p>"+maj(jour)+" : "+(sortie(k)?"connu "+sortie(k):"voir le bulletin")+'.<br><span class="sous">'+maj(date(d.fin,{weekday:"long",day:"numeric"}))+" : "+d.degre+esc(d.nuance)+", "+DEG[d.degre]+".</span></p><p>")+lien("https://whiterisk.ch/fr/conditions/bulletin"+(d.id?"?regionId="+encodeURIComponent(d.id):""),"Lis le bulletin")+" avant de sortir.</p>":"<p>Pas d'information disponible ici. Consulte "+lien("https://whiterisk.ch/fr/conditions","White Risk")+".</p>")+"</div>"+
+ "<div><h3>Avalanche</h3>"+(d&&d.degre?(j.danger_valable?"<p>"+pastille(d)+" Danger "+DEG[d.degre]+(pb?" : "+pb:"")+".</p><p>":"<p>"+maj(jour)+" : "+(sortie(k)?"connu "+sortie(k):"voir le bulletin")+'.<br><span class="sous">'+maj(date(d.fin,{weekday:"long",day:"numeric"}))+" : "+d.degre+esc(d.nuance)+", "+DEG[d.degre]+".</span></p><p>")+bulletins:"<p>Pas d'information disponible ici. Consulte "+lien("https://whiterisk.ch/fr/conditions","White Risk")+" et les pentes sur "+lien(yeti(x),"Yéti")+".</p>")+"</div>"+
  "<div><h3>Accès</h3><p>"+esc(s.village)+", "+duree(trajet(s))+(E.mode=="train"?" en train et bus":" en voiture")+". "+(!o?"Ouverture : "+RIEN:o.ouvert?(o.inst?o.inst[0]+" installations ouvertes sur "+o.inst[1]:"Station ouverte"):esc(o.texte))+".</p><p>"+lien("https://www.google.com/maps/dir/?api=1&destination="+s.lat+","+s.lon,"Itinéraire")+" ou "+lien(carte,"carte des pentes")+".</p></div></div>"+
  '<details class="plus"><summary>Plus d\'infos</summary><p>'+esc(x.nom)+", "+x.alt+" m. Fourchette sur 72 h : "+j.basse+" à "+Math.max(j.haute,Math.round(j.fraiche72))+" cm. Neige la mieux conservée : "+or(j.orient)+". Fond : "+(x.fond==null?RIEN:x.fond+" cm sous la neige récente")+(x.fond_bas!=null?", "+x.fond_bas+" cm au sol vers "+x.bas+" m":"")+". "+foret(s,x)+"</p>"+
  (pbl&&j.danger_valable?"<p>Avalanche, région "+esc(d.region)+" : "+pbl+". Bulletin valable jusqu'à "+date(d.fin,{weekday:"long",hour:"2-digit",minute:"2-digit"})+".</p>":"")+
