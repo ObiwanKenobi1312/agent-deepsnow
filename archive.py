@@ -139,6 +139,35 @@ def completer(secteurs, noms, proba, mesures, suivi, aujourdhui, cm_par_mm):
     print("archive :", ", ".join(f"{os.path.relpath(c, ICI)} ({len(l)} lignes)" for c, l in sorted(mois.items())))
 
 
+def publier(site, secteurs, mesures, page):
+    """Page statistiques : un fichier compact par saison, lu seulement quand on ouvre la page.
+
+    Par endroit et par jour : [mesure, [MétéoSuisse 1 à 4 jours avant], [moyenne du site 1 à 4 jours avant]].
+    """
+    nombre = lambda v: None if v in (None, "") else float(v)
+    saisons = []
+    for saison in sorted(os.listdir(DOSSIER)) if os.path.isdir(DOSSIER) else []:
+        endroits = {}
+        for nom in sorted(os.listdir(os.path.join(DOSSIER, saison))):
+            if not nom.endswith(".csv"):
+                continue
+            for (j, c, a), l in lire(os.path.join(DOSSIER, saison, nom)).items():
+                e = endroits.setdefault(c, dict(k=c, n=l["station"], e=l["endroit"], a=secteurs.get(c, {}).get("alt"),
+                                                m=mesures.get(c, {}).get("stations", []), j={}))
+                v = e["j"].setdefault(j, [None, [None] * 4, [None] * 4])
+                v[0] = nombre(l["mesure"])
+                v[1][a - 1], v[2][a - 1] = nombre(l["meteosuisse"]), nombre(l["prevu_site"])
+        if endroits:
+            saisons.append(saison)
+            with open(os.path.join(site, f"stats-{saison}.json"), "w", encoding="utf8") as f:
+                json.dump(sorted(endroits.values(), key=lambda e: (e["n"], e["k"])), f, ensure_ascii=False, separators=(",", ":"))
+    with open(os.path.join(ICI, "statistiques.html"), encoding="utf8") as f:
+        t = f.read()
+    polices = "\n".join(l for l in page.split("\n") if l.startswith("@font-face{font-family:BC"))
+    with open(os.path.join(site, "statistiques.html"), "w", encoding="utf8") as f:
+        f.write(t.replace("/*POLICES*/", polices).replace("/*SAISONS*/[]", json.dumps(saisons)))
+
+
 def a_faire(maintenant):
     """Une écriture le soir suffit (18 h 15 et 21 h 15 en hiver). Au tout premier lancement : tout de suite."""
     return maintenant.hour >= 17 or not os.path.isdir(DOSSIER)

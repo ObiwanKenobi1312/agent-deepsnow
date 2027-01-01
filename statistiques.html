@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Statistiques Deepsnow</title>
+<link rel="icon" type="image/png" href="icone.png"><meta name="theme-color" content="#0b0b0c"><meta name="robots" content="noindex">
+<style>
+/*POLICES*/
+*{box-sizing:border-box;min-width:0}
+:root{--n:#0b0b0c;--g:#5c6066;--l:#dcdee1;--r:#eb2b06;--t:BC,"Arial Narrow",Impact,sans-serif}
+body{margin:0;background:#fff;color:var(--n);color-scheme:light;font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
+.w{max-width:1000px;margin:0 auto;padding:0 20px}
+header{background:var(--n);color:#fff;padding:26px 0 24px}
+h1{margin:0;font:italic 800 clamp(42px,9vw,76px)/.95 var(--t);text-transform:uppercase}
+header a{color:#fff}[hidden]{display:none!important}header p{margin:12px 0 0;max-width:62ch}
+h2{font:800 30px/1.05 var(--t);text-transform:uppercase;margin:38px 0 6px}
+p{max-width:68ch;margin:6px 0 12px}.g{color:var(--g);font-size:15px}
+.f{display:flex;flex-wrap:wrap;gap:14px 22px;margin:22px 0 4px}
+label{display:grid;gap:4px;font-size:14px;color:var(--g);max-width:100%}
+select{font:600 20px/1 var(--t);min-height:44px;padding:8px 12px;border:1px solid var(--g);border-radius:0;background:#fff;color:var(--n);max-width:100%}
+:focus-visible{outline:3px solid #1d6fe0;outline-offset:2px}
+.leg{display:flex;flex-wrap:wrap;gap:4px 22px;font-size:15px;margin:12px 0 0}.leg i{display:inline-block;margin-right:7px;vertical-align:middle}
+.leg .a{width:14px;height:14px;background:var(--n)}.leg .b{width:22px;height:3px;background:var(--r)}
+svg{display:block;width:100%;height:300px;touch-action:pan-y}
+svg text{font:14px system-ui,sans-serif;fill:var(--g)}svg text.v{font:800 20px var(--t);fill:var(--n)}
+#lu{min-height:3em;font-weight:600;margin:4px 0 0}
+.er{display:grid;grid-template-columns:130px minmax(0,1fr);gap:8px 12px;align-items:center;margin:14px 0;max-width:640px}
+.er div{display:flex;align-items:center;gap:10px}.er i{height:20px;background:var(--n);border-radius:0 4px 4px 0}.er b{font:800 22px/1 var(--t);white-space:nowrap}
+.q{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:18px 28px;margin:16px 0}
+.q b{display:block;font:italic 800 48px/1 var(--t)}
+.av{border:2px solid var(--n);padding:12px 16px;margin:20px 0 0;font-weight:600;max-width:none}
+table{border-collapse:collapse;width:100%;max-width:640px;font-variant-numeric:tabular-nums}th,td{text-align:right;padding:6px 4px;border-bottom:1px solid var(--l)}th:first-child,td:first-child{text-align:left}
+summary{min-height:44px;padding:10px 0;cursor:pointer;font-weight:600}
+footer{border-top:1px solid var(--n);margin-top:40px;padding:16px 0 40px;font-size:14px;color:var(--g)}
+</style></head><body>
+<header><div class="w"><h1>Statistiques</h1><p>La neige annoncée est-elle vraiment tombée ? Les chiffres sont complétés chaque soir.</p><p><a href="./">Retour à Deepsnow</a></p></div></header>
+<main class="w">
+<p class="av" id="av" aria-live="polite">Chargement...</p><div id="tout" hidden>
+<div class="f"><label for="st">Endroit<select id="st"></select></label><label for="dl">Prévision faite<select id="dl"><option value="1">la veille</option><option value="2" selected>2 jours avant</option><option value="3">3 jours avant</option><option value="4">4 jours avant</option></select></label><label for="so">Prévision de<select id="so"><option value="1">MétéoSuisse</option><option value="2">Moyenne du site</option></select></label><label for="pe">Période<select id="pe"><option value="7">7 jours</option><option value="30">30 jours</option><option value="999">Toute la saison</option></select></label><label for="sa">Saison<select id="sa"></select></label></div>
+<h2 id="ti">Prévu et mesuré</h2>
+<p class="g"><span id="un"></span></p>
+<div class="leg"><span><i class="a"></i>Mesuré (SLF)</span><span><i class="b"></i>Prévu</span></div>
+<svg id="gr" role="img" aria-label="Neige mesurée et neige prévue par jour"></svg>
+<p id="lu" aria-live="polite"></p><p class="g" id="src"></p>
+<details><summary>Voir les chiffres en tableau</summary><table><thead><tr><th id="cj">Jour</th><th>Prévu</th><th>Mesuré</th><th>Écart</th></tr></thead><tbody id="tb"></tbody></table></details>
+<h2>Bilan de toutes les stations</h2>
+<p>Sur la saison choisie. Erreur moyenne selon l'avance de la prévision, les jours où au moins 5 cm étaient prévus ou sont tombés.</p>
+<div class="er" id="er"></div><p class="g" id="bi"></p>
+<h2>Quand 10 cm sont annoncés</h2>
+<p class="g" id="qt"></p>
+<div class="q" id="q"></div>
+<h2>Comment c'est calculé</h2>
+<p><b>Mesuré.</b> Moyenne de la neige fraîche d'une à trois stations automatiques du SLF proches de l'endroit, la plus proche comptant le plus. Le SLF la calcule surtout à partir de la hauteur de neige. Ce n'est pas un relevé sur la piste.</p>
+<p><b>Prévu.</b> Pour MétéoSuisse, la valeur du milieu : une chance sur deux d'avoir plus, une sur deux d'avoir moins. La moyenne du site est celle affichée sur Deepsnow : MétéoSuisse compte double, puis ECMWF, Météo-France et DWD. Elle est gardée depuis janvier 2027. Le suivi garde la dernière prévision de chaque soirée. Comme un jour de neige commence à 9 h la veille, celle de la veille au soir arrive quand une partie de la neige est déjà tombée. Celle de 2 jours avant est donc plus parlante pour décider d'une sortie.</p>
+<p><b>Erreur.</b> Écart entre les deux, sans tenir compte du sens. Prévu 10 et mesuré 16, ou prévu 16 et mesuré 10 : 6 cm d'erreur dans les deux cas.</p>
+<p><b>Par semaine.</b> Sur une longue période, le graphique additionne les jours où la prévision et la mesure sont toutes les deux connues.</p>
+<p><b>La mesure a aussi ses limites.</b> Le 1er janvier 2027, les trois stations qui servent pour Anzère donnaient 53, 23 et 10 cm. Le vent et l'endroit exact changent beaucoup le chiffre.</p>
+</div></main>
+<footer><div class="w">Sources : MétéoSuisse ; ECMWF, Météo-France et DWD par Open-Meteo.com (CC BY 4.0) ; WSL Institut pour l'étude de la neige et des avalanches SLF (CC BY 4.0). Un jour va de 9 h la veille à 9 h. Ces chiffres ne disent rien du danger d'avalanche : consulte le bulletin du SLF.</div></footer>
+<script>
+(function(){var SA=/*SAISONS*/[],S=[],sel=null,$=function(i){return document.getElementById(i)},av=["","la veille","2 jours avant","3 jours avant","4 jours avant"];
+function f(v){return String(Math.round(v*10)/10).replace(".",",").replace("-","−")}
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return"&#"+c.charCodeAt(0)+";"})}
+function jr(j,o){return new Date(j+"T12:00:00Z").toLocaleDateString("fr-CH",Object.assign({timeZone:"UTC"},o))}
+function plus(j,n){return new Date(+new Date(j+"T12:00:00Z")+n*864e5).toISOString().slice(0,10)}
+function moy(l){return l.reduce(function(a,b){return a+b},0)/l.length}
+function maj(t){return t[0].toUpperCase()+t.slice(1)}
+function prevu(v,a){return v[+$("so").value][a-1]}
+function cas(a){var l=[];S.forEach(function(s){Object.keys(s.j).forEach(function(j){var v=s.j[j],p=prevu(v,a);if(v[0]!=null&&p!=null)l.push({j:j,m:v[0],p:p})})});return l}
+/* Les barres du graphique : un jour chacune, ou une semaine si la période est longue. */
+function points(){var s=S.find(function(x){return x.k==$("st").value}),a=+$("dl").value,L=[];
+ Object.keys(s.j).sort().forEach(function(j){var v=s.j[j],p=prevu(v,a);if(v[0]!=null||p!=null)L.push({j:j,m:v[0],p:p})});
+ var der=L.filter(function(x){return x.m!=null}).pop(),n=+$("pe").value;if(der)L=L.filter(function(x){return x.j>plus(der.j,-n)});
+ if(L.length<=45)return{l:L,sem:false,s:s};
+ var W={};L.forEach(function(x){if(x.m==null||x.p==null)return;var d=new Date(x.j+"T12:00:00Z").getUTCDay(),k=plus(x.j,-(d+6)%7),w=W[k]||(W[k]={j:k,m:0,p:0});w.m+=x.m;w.p+=x.p});
+ return{l:Object.keys(W).sort().map(function(k){return W[k]}),sem:true,s:s}}
+function graphe(){var P=points(),J=P.l,s=P.s,a=+$("dl").value,W=$("gr").clientWidth,H=300,g=38,b=46,h=24;if(!W)return;
+ $("ti").textContent="Prévu et mesuré, "+(P.sem?"semaine par semaine":"jour par jour");$("cj").textContent=P.sem?"Semaine du":"Jour";
+ $("un").textContent="Neige tombée en "+(P.sem?"une semaine":"24 heures")+", en centimètres. Touche "+(P.sem?"une semaine":"un jour")+" pour lire les chiffres.";
+ if(!J.length){$("gr").innerHTML="";$("lu").textContent="Pas encore de données pour ce choix.";$("tb").innerHTML="";return}
+ var mx=Math.max.apply(null,J.map(function(x){return Math.max(x.m||0,x.p||0)})),pas=[5,10,20,50,100].find(function(p){return mx<=p*5})||200;mx=Math.max(2,Math.ceil(mx/pas))*pas;
+ var l=(W-g-6)/J.length,bw=Math.min(34,l*.6),rx=Math.min(4,bw/4),o="",saut=Math.ceil(34/l),mois="";
+ function y(v){return H-b-v/mx*(H-b-h)}function x(i){return g+l*(i+.5)}
+ var S0=J.find(function(q){return q.j==sel});if(!S0){S0=J.filter(function(q){return q.m!=null&&q.p!=null}).pop()||J[0];sel=S0.j}
+ for(var v=0;v<=mx;v+=pas)o+='<line x1="'+g+'" x2="'+W+'" y1="'+y(v)+'" y2="'+y(v)+'" stroke="'+(v?"#dcdee1":"#0b0b0c")+'"/><text x="'+(g-8)+'" y="'+(y(v)+5)+'" text-anchor="end">'+v+"</text>";
+ J.forEach(function(q,i){if(q==S0)o+='<rect x="'+(g+l*i)+'" y="'+(h-8)+'" width="'+l+'" height="'+(H-b-h+8)+'" fill="#e9ebed"/>';
+  if(q.m>0){var r=Math.min(rx,y(0)-y(q.m));o+='<path d="M'+(x(i)-bw/2)+" "+y(0)+"V"+(y(q.m)+r)+"q0 "+-r+" "+r+" "+-r+"h"+(bw-2*r)+"q"+r+" 0 "+r+" "+r+"V"+y(0)+'z" fill="#0b0b0c"/>'}
+  if(i%saut==0){o+='<text x="'+x(i)+'" y="'+(H-26)+'" text-anchor="middle">'+jr(q.j,{day:"numeric"}).replace("er","")+"</text>";var m=q.j.slice(0,7);if(m!=mois){o+='<text x="'+x(i)+'" y="'+(H-8)+'" text-anchor="middle">'+jr(q.j,{month:"short"})+"</text>";mois=m}}});
+ /* La ligne s'interrompt quand une prévision manque. */
+ var T=[[]];J.forEach(function(q,i){if(q.p==null)T.push([]);else T[T.length-1].push([x(i),y(q.p)])});
+ T.forEach(function(t){o+='<polyline points="'+t.join(" ")+'" fill="none" stroke="#eb2b06" stroke-width="2.5" stroke-linejoin="round"/>';if(l>16||t.length==1)t.forEach(function(p){o+='<circle cx="'+p[0]+'" cy="'+p[1]+'" r="5" fill="#eb2b06" stroke="#fff" stroke-width="2"/>'})});
+ var n=J.length;while(n&&J[n-1].m==null)n--;if(n&&n<J.length)o+='<line x1="'+(g+l*n)+'" x2="'+(g+l*n)+'" y1="'+(h-8)+'" y2="'+y(0)+'" stroke="#5c6066"/><text x="'+(W-2)+'" y="12" text-anchor="end">à venir</text>';
+ J.forEach(function(q,i){o+='<rect data-j="'+q.j+'" x="'+(g+l*i)+'" y="0" width="'+l+'" height="'+H+'" fill="transparent"/>'});$("gr").innerHTML=o;
+ $("lu").textContent=(P.sem?"Semaine du "+jr(S0.j,{day:"numeric",month:"long"}):maj(jr(S0.j,{weekday:"long",day:"numeric",month:"long"})))+" : "+(S0.p==null?"pas de prévision gardée "+av[a]:f(S0.p)+" cm prévus "+av[a])+", "+(S0.m==null?"pas de mesure pour l'instant.":f(S0.m)+" cm mesurés.");
+ $("src").textContent=s.e+(s.a?", "+Math.round(s.a)+" m":"")+"."+(s.m.length?" Stations de mesure : "+s.m.join(", ")+".":"");
+ $("tb").innerHTML=J.map(function(q){var c=q.m!=null&&q.p!=null?q.p-q.m:null;return"<tr><td>"+jr(q.j,{day:"numeric",month:"long"})+"</td><td>"+(q.p==null?"–":f(q.p))+"</td><td>"+(q.m==null?"–":f(q.m))+"</td><td>"+(c==null?"–":(c>0?"+":"")+f(c))+"</td></tr>"}).join("")}
+function bilan(){var R=[1,2,3,4].map(function(a){var c=cas(a).filter(function(x){return Math.max(x.m,x.p)>=5}),j={};c.forEach(function(x){j[x.j]=1});return{a:a,n:c.length,j:Object.keys(j).length,e:c.length?moy(c.map(function(x){return Math.abs(x.p-x.m)})):null,b:c.length?moy(c.map(function(x){return x.p-x.m})):null}});
+ var M=Math.max.apply(null,R.map(function(r){return r.e||0}))||1,a=+$("dl").value,r=R[a-1],nj=r.j;
+ $("av").hidden=nj>=15;$("av").textContent=nj?(nj<5?"Trop tôt pour conclure : ":"Premiers chiffres, à prendre avec prudence : ")+nj+(nj>1?" jours":" jour")+" de neige "+(nj>1?"vérifiés":"vérifié")+" pour l'instant, et souvent la même chute dans toutes les stations.":"Trop tôt : aucun jour de neige vérifié pour ce choix.";
+ $("er").innerHTML=R.map(function(r){return"<span>"+maj(av[r.a])+"</span><div>"+(r.n?'<i style="width:'+r.e/M*65+'%"></i><b>'+f(r.e)+" cm</b>":"pas encore de données")+"</div>"}).join("");
+ $("bi").textContent=r.n?"Prévision faite "+av[a]+" : "+(Math.abs(r.b)<.5?"ni trop haute ni trop basse en moyenne":"en moyenne "+f(Math.abs(r.b))+" cm de "+(r.b<0?"moins":"plus")+" que mesuré")+". Calculé sur "+nj+(nj>1?" jours":" jour")+" de neige.":"";
+ var c=cas(a),o=c.filter(function(x){return x.p>=10}),t=c.filter(function(x){return x.m>=10});
+ $("qt").textContent="Prévision faite "+av[a]+". Chaque endroit et chaque jour compte pour un cas.";
+ $("q").innerHTML="<div><b>"+o.filter(function(x){return x.m>=10}).length+" sur "+o.length+"</b>annonces de 10 cm ou plus qui se sont vérifiées</div><div><b>"+t.filter(function(x){return x.p<10}).length+" sur "+t.length+"</b>vraies chutes de 10 cm ou plus qui n'étaient pas annoncées</div>"}
+function tout(){graphe();bilan()}
+function charger(){$("av").hidden=false;$("av").textContent="Chargement...";var n=$("sa").value;
+ fetch("stats-"+n+".json").then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(d){if(n!=$("sa").value)return;S=d;var v=$("st").value||"anzere/0";
+  $("st").innerHTML=S.map(function(s){return'<option value="'+esc(s.k)+'">'+esc(s.n)+", "+esc(s.e)+"</option>"}).join("");if(S.some(function(s){return s.k==v}))$("st").value=v;
+  $("tout").hidden=false;tout()}).catch(function(){$("tout").hidden=true;$("av").hidden=false;$("av").textContent="Les statistiques ne se chargent pas. Réessaie dans un moment."})}
+$("sa").innerHTML=SA.slice().reverse().map(function(s){return"<option>"+esc(s)+"</option>"}).join("");$("pe").value="30";
+$("st").onchange=$("pe").onchange=graphe;$("dl").onchange=$("so").onchange=tout;$("sa").onchange=charger;
+function choisir(e){var j=e.target.getAttribute("data-j");if(j&&j!=sel){sel=j;graphe()}}
+$("gr").addEventListener("click",choisir);$("gr").addEventListener("pointermove",function(e){if(e.pointerType=="mouse")choisir(e)});
+addEventListener("resize",graphe);
+if(SA.length)charger();else $("av").textContent="Pas encore de données. Reviens après la prochaine mise à jour."})();
+</script></body></html>

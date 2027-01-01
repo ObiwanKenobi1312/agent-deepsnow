@@ -753,6 +753,10 @@ def principal():
         page = f.read()
     with open(os.path.join(ICI, "site", "index.html"), "w", encoding="utf8") as f:
         f.write(page.replace("/*DONNEES*/null", texte.replace("<", "\\u003c")))
+    try:
+        archive.publier(os.path.join(ICI, "site"), secteurs, mesures, page)
+    except Exception as e:
+        print("statistiques :", e, file=sys.stderr)
     return donnees
 
 
