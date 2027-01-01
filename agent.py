@@ -9,12 +9,14 @@ import collections
 import concurrent.futures
 import datetime as dt
 import html
+import io
 import json
 import math
 import os
 import re
 import shutil
 import sys
+import time
 import unicodedata
 import urllib.error
 import urllib.request
@@ -54,6 +56,11 @@ CIEL = {1: "Ensoleillé", 2: "Assez ensoleillé, quelques passages nuageux", 3: 
         36: "Partiellement ensoleillé, orageux", 37: "Partiellement ensoleillé, averses de neige orageuses",
         38: "Nuageux, averses orageuses", 39: "Nuageux, averses de neige orageuses", 40: "Très nuageux, faiblement orageux",
         41: "Nuageux, faiblement orageux", 42: "Très nuageux, averses de neige orageuses"}
+# Mises à jour prévues, en heures UTC (les mêmes que dans .github/workflows/mise-a-jour.yml), à la minute 15.
+MISES_A_JOUR = (7, 9, 12, 17, 20)
+PAUSES = (5, 15, 40, 60)  # secondes d'attente entre deux essais quand une source ne répond pas
+PATIENCE = 600  # secondes : passé ce temps, plus de nouvel essai, le prochain lancement automatique prend le relais
+DEBUT = time.monotonic()
 JOURS = 6
 NOTES = dict(vent=15, froid=10, conservation=10, visibilite=15, fond=10)  # note maximale de chaque condition
 PART = dict(vent=5, visibilite=10, froid=5, conservation=8, fond=7)  # points ajoutés ou retirés au plus
@@ -84,13 +91,17 @@ def heure_ch(t):
 
 
 def ouvrir(url):
-    for essai in range(3):
+    """Télécharge tout le contenu. Source muette, en panne ou coupée en route : cinq essais, de plus en plus espacés."""
+    for pause in PAUSES + (None,):
         try:
-            return urllib.request.urlopen(
-                urllib.request.Request(url, headers={"User-Agent": "agent-poudreuse/1.0"}), timeout=90)
+            with urllib.request.urlopen(
+                    urllib.request.Request(url, headers={"User-Agent": "agent-poudreuse/1.0"}), timeout=45) as r:
+                return io.BytesIO(r.read())
         except Exception as e:
-            erreur = e
-    raise erreur
+            print("essai raté :", url.split("?")[0], ":", e, file=sys.stderr)
+            if pause is None or time.monotonic() - DEBUT > PATIENCE:
+                raise
+            time.sleep(pause)
 
 
 def lire_json(url):
@@ -209,6 +220,26 @@ def probabilites(s, point, prev, jour):
     return dict(p=[round(100 * sum(v >= x for v in cm) / n) for x in SEUILS],
                 q=[round(cm[int(n * r)], 1) for r in (0.1, 0.5, 0.9)],
                 c=[round(cm[min(n - 1, n * k // 20)], 1) for k in range(21)])
+
+
+# ---------- relances ----------
+def deja_a_jour(maintenant):
+    """Vrai si la page en ligne date d'après la dernière mise à jour prévue, avec toutes ses sources.
+
+    Dans le doute (page illisible), faux : mieux vaut une mise à jour de trop.
+    """
+    depot = os.environ.get("GITHUB_REPOSITORY")
+    if not depot:
+        return False
+    prevues = [dt.datetime.combine(maintenant.date() - dt.timedelta(days=k), dt.time(h, 15), tzinfo=UTC)
+               for k in (0, 1) for h in MISES_A_JOUR]
+    qui, nom = depot.split("/")
+    try:
+        d = lire_json(f"https://{qui.lower()}.github.io/{nom}/donnees.json?t={maintenant.timestamp():.0f}")
+        return iso(d["genere"]) >= max(p for p in prevues if p <= maintenant) and not d["avertissements"]
+    except Exception as e:
+        print("page en ligne illisible :", e, file=sys.stderr)
+        return False
 
 
 # ---------- historique ----------
@@ -690,6 +721,13 @@ def principal():
 
 
 if __name__ == "__main__":
+    # Lancement programmé : rien à refaire si la dernière mise à jour prévue a réussi.
+    if "--si-besoin" in sys.argv and deja_a_jour(dt.datetime.now(UTC)):
+        print("Déjà à jour, rien à faire.")
+        if os.environ.get("GITHUB_OUTPUT"):
+            with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf8") as f:
+                f.write("a_jour=true\n")
+        sys.exit()
     d = principal()
     for i, j in enumerate(d["jours"]):
         top = sorted(((x["jours"][i]["score"], s["nom"], x["nom"], x["jours"][i]["fraiche72"], (x["danger"] or {}).get("degre"))
